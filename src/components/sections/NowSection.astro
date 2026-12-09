@@ -1,0 +1,9 @@
+---
+/** 섹션: Now */
+import NowBox from '~/components/composite/NowBox.astro';
+import { NOW } from '~/data/now';
+---
+
+<div class="section">
+  <NowBox items={NOW.items} updated={NOW.updated} />
+</div>

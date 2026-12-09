@@ -1,0 +1,77 @@
+---
+/** 섹션: 글 머리 — 돌아가기, 제목, 카테고리·날짜·읽는 시간, 태그 */
+import Tag from '~/components/base/Tag.astro';
+import TagList from '~/components/composite/TagList.astro';
+import { SITE } from '~/config/site';
+import { categoryLabel, type CategoryId } from '~/data/categories';
+import { formatDate, isoDate } from '~/lib/format';
+
+interface Props {
+  title: string;
+  date: Date;
+  updated?: Date;
+  category: CategoryId;
+  tags: string[];
+  minutes: number;
+  isDraft: boolean;
+}
+const { title, date, updated, category, tags, minutes, isDraft } = Astro.props;
+---
+
+<header class="article-header">
+  <a class="article-header__back" href="/posts/" lang="en">← Posts</a>
+  <h1>{title}</h1>
+  <div class="article-header__meta">
+    <Tag variant={category} label={categoryLabel(category)} href={`/categories/${category}/`} />
+    {isDraft && <Tag variant="draft" label="Draft" />}
+    <a class="article-header__author" href="/about/" rel="author">{SITE.name}</a>
+    <time datetime={isoDate(date)}>{formatDate(date)}</time>
+    <span>{minutes}분</span>
+    {updated && <span><span lang="en">Updated</span> <time datetime={isoDate(updated)}>{formatDate(updated)}</time></span>}
+  </div>
+  <TagList tags={tags} />
+</header>
+
+<style>
+  .article-header {
+    margin-bottom: var(--space-10);
+  }
+
+  .article-header__back {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--size-tap);
+    font-size: var(--text-sm);
+    font-weight: var(--weight-bold);
+    color: var(--color-link);
+  }
+
+  .article-header__author {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--size-tap);
+    color: var(--color-text);
+    font-weight: var(--weight-medium);
+    text-decoration: underline;
+    text-decoration-thickness: var(--size-hairline);
+    text-underline-offset: 0.2em;
+  }
+
+  h1 {
+    margin: var(--space-2) 0 var(--space-4);
+    font-size: var(--text-4xl);
+    font-weight: var(--weight-black);
+    letter-spacing: var(--tracking-tighter);
+    line-height: var(--leading-snug);
+  }
+
+  .article-header__meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-3);
+    margin-bottom: var(--space-3);
+    font-size: var(--text-sm);
+    color: var(--color-text-muted);
+  }
+</style>

@@ -1,0 +1,123 @@
+---
+/** 조합 부품: 경력 한 줄 */
+import type { Job } from '~/data/experience';
+
+interface Props {
+  job: Job;
+  variant?: 'summary' | 'full';
+}
+const { job, variant = 'full' } = Astro.props;
+const emphasize = (text: string) =>
+  text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+---
+
+<div class:list={['job', `job--${variant}`]}>
+  <div class="job__when">{job.period}</div>
+  <div>
+    <h3 class="job__company">{job.company}</h3>
+    {
+      variant === 'summary' ? (
+        <p class="job__summary">{job.summary}</p>
+      ) : (
+        <>
+          <p class="job__team">{job.team}</p>
+          {job.highlights.length > 0 && (
+            <ul>
+              {job.highlights.map((h) => (
+                <li set:html={emphasize(h)} />
+              ))}
+            </ul>
+          )}
+          {job.stack.length > 0 && (
+            <ul class="job__stack" aria-label="Stack">
+              {job.stack.map((s) => (
+                <li>{s}</li>
+              ))}
+            </ul>
+          )}
+        </>
+      )
+    }
+  </div>
+</div>
+
+<style>
+  .job {
+    display: grid;
+    grid-template-columns: 150px minmax(0, 1fr);
+    gap: var(--space-4);
+    padding-block: var(--space-6);
+    border-top: var(--size-hairline) solid var(--color-line);
+  }
+
+  .job--summary {
+    padding-block: var(--space-4);
+  }
+
+  .job__when {
+    font-size: var(--text-sm);
+    color: var(--color-text-muted);
+  }
+
+  .job__company {
+    margin: 0;
+    font-size: var(--text-lg);
+    font-weight: var(--weight-bold);
+    letter-spacing: var(--tracking-snug);
+  }
+
+  .job__summary,
+  .job__team {
+    margin: 0;
+    font-size: var(--text-sm);
+    color: var(--color-text-muted);
+  }
+
+  .job__team {
+    margin-bottom: var(--space-3);
+  }
+
+  ul {
+    margin: 0;
+    padding-left: var(--space-5);
+  }
+
+  li {
+    margin-bottom: var(--space-2);
+  }
+
+  li :global(b) {
+    color: var(--color-link);
+  }
+
+  .job__stack {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1-5);
+    margin-top: var(--space-3);
+    padding: 0;
+    list-style: none;
+  }
+
+  .job__stack li {
+    margin: 0;
+    padding: var(--space-1-5) var(--space-2-5);
+    border-radius: var(--radius-xs);
+    background: var(--color-accent-soft);
+    font-family: var(--font-mono);
+    font-size: var(--text-2xs);
+    font-weight: var(--weight-medium);
+    line-height: 1;
+  }
+
+  @media (max-width: 639px) {
+    .job {
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-1);
+    }
+  }
+</style>

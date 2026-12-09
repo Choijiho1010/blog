@@ -1,0 +1,12 @@
+---
+/** 프로젝트 전체 */
+import SectionHead from '~/components/base/SectionHead.astro';
+import ProjectGrid from '~/components/sections/ProjectGrid.astro';
+import { PROJECTS } from '~/data/projects';
+import PageLayout from '~/layouts/PageLayout.astro';
+---
+
+<PageLayout title="Projects" description="만든 것들">
+  <SectionHead title="Projects" level={1} />
+  <ProjectGrid projects={PROJECTS} />
+</PageLayout>

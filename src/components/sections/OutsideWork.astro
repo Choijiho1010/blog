@@ -1,0 +1,39 @@
+---
+/** 섹션: 일 밖의 이야기 + Diary 링크 */
+import SectionHead from '~/components/base/SectionHead.astro';
+import { OUTSIDE_WORK } from '~/data/activities';
+---
+
+<section class="section" aria-labelledby="outside-title">
+  <SectionHead id="outside-title" title="Outside work" />
+  <div class="outside">
+    <p>{OUTSIDE_WORK}</p>
+    <a href="/categories/diary/">Diary →</a>
+  </div>
+</section>
+
+<style>
+  .outside {
+    padding: var(--space-6) var(--space-8);
+    border-radius: var(--radius-lg);
+    background: var(--color-accent-soft);
+  }
+
+  p {
+    margin: 0 0 var(--space-3);
+  }
+
+  a {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--size-tap);
+    font-weight: var(--weight-bold);
+    color: var(--color-link);
+  }
+
+  @media (max-width: 639px) {
+    .outside {
+      padding: var(--space-5);
+    }
+  }
+</style>

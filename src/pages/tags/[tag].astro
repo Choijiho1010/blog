@@ -1,0 +1,22 @@
+---
+/** 태그별 글 */
+import type { GetStaticPaths } from 'astro';
+import SectionHead from '~/components/base/SectionHead.astro';
+import PostList from '~/components/sections/PostList.astro';
+import { tagLabel } from '~/data/tags';
+import PageLayout from '~/layouts/PageLayout.astro';
+import { getPosts, postsWithTag, tagCounts } from '~/lib/posts';
+
+export const getStaticPaths = (async () => {
+  const posts = await getPosts();
+  return tagCounts(posts).map(({ tag }) => ({ params: { tag }, props: { tag, posts: postsWithTag(posts, tag) } }));
+}) satisfies GetStaticPaths;
+
+const { tag, posts } = Astro.props;
+const label = tagLabel(tag);
+---
+
+<PageLayout title={label} description={`${label} 주제의 글`}>
+  <SectionHead title={`#${label}`} level={1} href="/tags/" linkLabel="All tags" />
+  <PostList posts={posts} groupByYear />
+</PageLayout>

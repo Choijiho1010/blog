@@ -1,0 +1,34 @@
+---
+/** 섹션: 기간 + 제목 목록 (Activities, Education) */
+import SectionHead from '~/components/base/SectionHead.astro';
+import RowItem from '~/components/composite/RowItem.astro';
+import type { Row } from '~/data/activities';
+
+interface Props {
+  id: string;
+  title: string;
+  rows: Row[];
+}
+const { id, title, rows } = Astro.props;
+---
+
+{
+  rows.length > 0 && (
+    <section class="section" aria-labelledby={id}>
+      <SectionHead id={id} title={title} />
+      <ul class="rows">
+        {rows.map((row) => (
+          <RowItem row={row} />
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+<style>
+  .rows {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+</style>

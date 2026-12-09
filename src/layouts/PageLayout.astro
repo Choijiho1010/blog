@@ -1,0 +1,53 @@
+---
+/** 페이지 레이아웃: 상단 바 + 가운데 한 열 + 바닥글 */
+import SiteFooter from '~/components/sections/SiteFooter.astro';
+import SiteHeader from '~/components/sections/SiteHeader.astro';
+import BaseLayout from '~/layouts/BaseLayout.astro';
+
+interface Props {
+  title?: string;
+  description?: string;
+  noindex?: boolean;
+  type?: 'website' | 'article';
+  publishedTime?: Date;
+  modifiedTime?: Date;
+  image?: { src: string; alt: string; width: number; height: number };
+  jsonLd?: Record<string, unknown> | Record<string, unknown>[];
+  width?: 'article' | 'content' | 'wide';
+}
+const { width = 'content', ...head } = Astro.props;
+---
+
+<BaseLayout {...head}>
+  <SiteHeader />
+  <main id="main" class:list={['page', `page--${width}`]}>
+    <slot />
+    <SiteFooter />
+  </main>
+</BaseLayout>
+
+<style>
+  .page {
+    width: 100%;
+    margin: 0 auto;
+    padding: var(--space-12) var(--space-6) var(--space-16);
+  }
+
+  .page--article {
+    max-width: calc(var(--size-article) + var(--space-6) * 2);
+  }
+
+  .page--content {
+    max-width: calc(var(--size-content) + var(--space-6) * 2);
+  }
+
+  .page--wide {
+    max-width: var(--size-wide);
+  }
+
+  @media (max-width: 639px) {
+    .page {
+      padding: var(--space-8) var(--space-5) var(--space-12);
+    }
+  }
+</style>

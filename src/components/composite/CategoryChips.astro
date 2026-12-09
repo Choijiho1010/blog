@@ -1,0 +1,70 @@
+---
+/** 조합 부품: 카테고리 칩 */
+import { CATEGORIES, type CategoryId } from '~/data/categories';
+
+interface Props {
+  label?: string;
+  current: 'all' | CategoryId;
+}
+const { current, label = 'Categories' } = Astro.props;
+const chips = [
+  { id: 'all', label: 'All', href: '/posts/' },
+  ...CATEGORIES.map((c) => ({ id: c.id, label: c.label, href: `/categories/${c.id}/` })),
+];
+---
+
+<nav class="chips" aria-label={label} lang="en">
+  <ul>
+    {
+      chips.map((chip) => (
+        <li>
+          <a href={chip.href} aria-current={chip.id === current ? 'page' : undefined}>
+            {chip.label}
+          </a>
+        </li>
+      ))
+    }
+  </ul>
+</nav>
+
+<style>
+  .chips {
+    min-width: 0;
+    margin-bottom: var(--space-4);
+  }
+
+  ul {
+    display: flex;
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  li {
+    flex: none;
+  }
+
+  a {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--size-tap);
+    padding: var(--space-2) var(--space-4);
+    border-radius: var(--radius-pill);
+    background: var(--color-surface);
+    color: var(--color-text-muted);
+    font-size: var(--text-xs);
+    font-weight: var(--weight-bold);
+  }
+
+  a:hover {
+    color: var(--color-text);
+  }
+
+  a[aria-current='page'] {
+    background: var(--color-text);
+    color: var(--color-bg);
+  }
+</style>

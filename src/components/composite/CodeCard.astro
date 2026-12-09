@@ -1,0 +1,62 @@
+---
+/** 조합 부품: 글과 연결된 코드 저장소 카드 */
+import { repoUrl } from '~/lib/posts';
+
+interface Props {
+  repo: string;
+}
+const { repo } = Astro.props;
+const { href, name, path } = repoUrl(repo);
+---
+
+<a class="code-card" href={href}>
+  <span class="code-card__label" lang="en">Code</span>
+  <span class="code-card__name">{name}</span>
+  {path && <span class="code-card__path">/{path}</span>}
+  <span class="code-card__go" aria-hidden="true">GitHub →</span>
+</a>
+
+<style>
+  .code-card {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-1) var(--space-3);
+    min-height: var(--size-tap);
+    padding: var(--space-3) var(--space-5);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+    box-shadow: var(--shadow-ring);
+  }
+
+  .code-card:hover {
+    color: var(--color-link);
+  }
+
+  .code-card__label {
+    font-size: var(--text-2xs);
+    font-weight: var(--weight-bold);
+    color: var(--color-text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+
+  .code-card__name,
+  .code-card__path {
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    font-weight: var(--weight-medium);
+    overflow-wrap: anywhere;
+  }
+
+  .code-card__path {
+    color: var(--color-text-muted);
+  }
+
+  .code-card__go {
+    margin-left: auto;
+    font-size: var(--text-xs);
+    font-weight: var(--weight-bold);
+    color: var(--color-link);
+  }
+</style>

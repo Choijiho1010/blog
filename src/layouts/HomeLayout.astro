@@ -1,0 +1,52 @@
+---
+/** 홈 레이아웃: 명함형 2열 */
+import HomeSide from '~/components/sections/HomeSide.astro';
+import SiteFooter from '~/components/sections/SiteFooter.astro';
+import SiteHeader from '~/components/sections/SiteHeader.astro';
+import BaseLayout from '~/layouts/BaseLayout.astro';
+import { websiteLd } from '~/lib/seo';
+
+const site = Astro.site ?? new URL('https://example.com');
+---
+
+<BaseLayout jsonLd={websiteLd(site)}>
+  <SiteHeader compactOnly />
+  <div class="home">
+    <HomeSide />
+    <main id="main" class="home__main">
+      <slot />
+      <SiteFooter />
+    </main>
+  </div>
+</BaseLayout>
+
+<style>
+  .home {
+    display: grid;
+    grid-template-columns: var(--size-side) minmax(0, 1fr);
+  }
+
+  .home__main {
+    max-width: var(--size-main);
+    padding: var(--space-16) var(--space-16) var(--space-16) 0;
+  }
+
+  @media (max-width: 1023px) {
+    .home {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .home__main {
+      width: 100%;
+      max-width: var(--size-content);
+      margin: 0 auto;
+      padding: 0 var(--space-6) var(--space-12);
+    }
+  }
+
+  @media (max-width: 639px) {
+    .home__main {
+      padding: 0 var(--space-5) var(--space-10);
+    }
+  }
+</style>

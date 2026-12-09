@@ -1,0 +1,25 @@
+---
+/** 섹션: 경력 */
+import SectionHead from '~/components/base/SectionHead.astro';
+import JobItem from '~/components/composite/JobItem.astro';
+import type { Job } from '~/data/experience';
+
+interface Props {
+  jobs: Job[];
+  variant: 'summary' | 'full';
+}
+const { jobs, variant } = Astro.props;
+---
+
+<section class="section" aria-labelledby="experience-title">
+  <SectionHead
+    id="experience-title"
+    title="Experience"
+    href={variant === 'summary' ? '/about/' : undefined}
+    linkLabel="More"
+    linkContext="about my experience"
+  />
+  <div>
+    {jobs.map((job) => <JobItem job={job} variant={variant} />)}
+  </div>
+</section>

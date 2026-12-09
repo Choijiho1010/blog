@@ -1,0 +1,97 @@
+---
+/** 스타일가이드 전용: 부품 하나를 이름·파일 경로와 함께 보여 주는 상자 */
+interface Props {
+  name: string;
+  file?: string;
+  note?: string;
+  layout?: 'stack' | 'row' | 'list';
+}
+const { name, file, note, layout = 'stack' } = Astro.props;
+const hasBody = Astro.slots.has('default');
+---
+
+<figure class="specimen">
+  <figcaption class="specimen__head">
+    <b lang="en">{name}</b>
+    {file && <code>{file}</code>}
+    {note && <span>{note}</span>}
+  </figcaption>
+  {
+    hasBody &&
+      (layout === 'list' ? (
+        <ul class="specimen__body specimen__body--stack specimen__body--list">
+          <slot />
+        </ul>
+      ) : (
+        <div class:list={['specimen__body', `specimen__body--${layout}`]}>
+          <slot />
+        </div>
+      ))
+  }
+</figure>
+
+<style>
+  .specimen {
+    margin: 0;
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-ring);
+  }
+
+  .specimen__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-1) var(--space-3);
+    padding: var(--space-3) var(--space-5);
+    border-start-start-radius: var(--radius-md);
+    border-start-end-radius: var(--radius-md);
+    background: var(--color-surface);
+    font-size: var(--text-sm);
+  }
+
+  .specimen__head code {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    color: var(--color-text-muted);
+  }
+
+  .specimen__head span {
+    flex-basis: 100%;
+    color: var(--color-text-muted);
+  }
+
+  .specimen__body {
+    padding: var(--space-6) var(--space-5);
+  }
+
+  .specimen__body--stack {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-6);
+  }
+
+  .specimen__body--list {
+    margin: 0;
+    list-style: none;
+  }
+
+  .specimen__body--row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: var(--space-4);
+  }
+
+  :global(:where(.specimen__body > *)) {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  @media (max-width: 639px) {
+    .specimen__body {
+      padding: var(--space-5) var(--space-4);
+    }
+  }
+</style>

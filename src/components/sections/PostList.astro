@@ -1,0 +1,65 @@
+---
+/** 섹션: 글 목록 */
+import PostItem from '~/components/composite/PostItem.astro';
+import type { Post } from '~/lib/posts';
+
+interface Props {
+  posts: Post[];
+  groupByYear?: boolean;
+  emptyText?: string;
+}
+const { posts, groupByYear = false, emptyText = '아직 글이 없다.' } = Astro.props;
+const years = groupByYear
+  ? [...new Set(posts.map((p) => p.data.date.getFullYear()))].map((year) => ({
+      year,
+      posts: posts.filter((p) => p.data.date.getFullYear() === year),
+    }))
+  : [];
+---
+
+{posts.length === 0 && <p class="post-list__empty">{emptyText}</p>}
+{
+  groupByYear
+    ? years.map((group) => (
+        <section class="post-list__year" aria-labelledby={`year-${group.year}`}>
+          <h2 id={`year-${group.year}`}>{group.year}</h2>
+          {group.posts.map((p) => (
+            <PostItem
+              slug={p.slug}
+              title={p.data.title}
+              description={p.data.description}
+              date={p.data.date}
+              category={p.data.category}
+              isDraft={p.isDraft}
+            />
+          ))}
+        </section>
+      ))
+    : posts.map((p) => (
+        <PostItem
+          slug={p.slug}
+          title={p.data.title}
+          description={p.data.description}
+          date={p.data.date}
+          category={p.data.category}
+          isDraft={p.isDraft}
+        />
+      ))
+}
+
+<style>
+  .post-list__empty {
+    color: var(--color-text-muted);
+  }
+
+  .post-list__year {
+    margin-bottom: var(--space-10);
+  }
+
+  .post-list__year h2 {
+    margin: 0 0 var(--space-2);
+    font-size: var(--text-sm);
+    font-weight: var(--weight-bold);
+    color: var(--color-text-muted);
+  }
+</style>

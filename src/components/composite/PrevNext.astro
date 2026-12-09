@@ -1,0 +1,79 @@
+---
+/** 조합 부품: 이전 글·다음 글 */
+import { postUrl } from '~/lib/posts';
+
+interface Item {
+  slug: string;
+  title: string;
+}
+interface Props {
+  prev?: Item;
+  next?: Item;
+}
+const { prev, next } = Astro.props;
+---
+
+{
+  (prev || next) && (
+    <nav class="prev-next" aria-label="More posts">
+      {prev ? (
+        <a href={postUrl(prev.slug)} rel="prev">
+          <span lang="en">Previous</span>
+          <b>{prev.title}</b>
+        </a>
+      ) : (
+        <span />
+      )}
+      {next && (
+        <a href={postUrl(next.slug)} rel="next" class="prev-next__next">
+          <span lang="en">Next</span>
+          <b>{next.title}</b>
+        </a>
+      )}
+    </nav>
+  )
+}
+
+<style>
+  .prev-next {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-3);
+  }
+
+  a {
+    display: block;
+    padding: var(--space-5) var(--space-6);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+  }
+
+  span {
+    display: block;
+    font-size: var(--text-xs);
+    color: var(--color-text-muted);
+  }
+
+  b {
+    font-size: var(--text-md);
+    line-height: var(--leading-title);
+  }
+
+  a:hover b {
+    color: var(--color-link);
+  }
+
+  .prev-next__next {
+    text-align: right;
+  }
+
+  @media (max-width: 639px) {
+    .prev-next {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .prev-next__next {
+      text-align: left;
+    }
+  }
+</style>

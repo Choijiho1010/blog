@@ -1,0 +1,25 @@
+// 검토 사이트 Worker 설정
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "blog-preview",
+  "main": "worker/preview.mjs",
+  "compatibility_date": "2026-12-08",
+  "workers_dev": false,
+  "preview_urls": false,
+  "assets": {
+    "directory": "./dist-preview",
+    "binding": "ASSETS",
+    "not_found_handling": "404-page",
+    "html_handling": "auto-trailing-slash",
+    "run_worker_first": ["/api/*"]
+  },
+  "vars": {
+    "GITHUB_REPO": "Choijiho1010/blog",
+    "GITHUB_BASE": "main",
+    "ACCESS_TEAM_DOMAIN": "",
+    "ACCESS_AUD": "",
+    "ALLOWED_EMAILS": "",
+    "DRY_RUN": "0"
+  },
+  "routes": [{ "pattern": "preview.choijiho.com", "custom_domain": true }]
+}

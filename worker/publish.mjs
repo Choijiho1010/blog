@@ -1,0 +1,109 @@
+/** 공개: 초안을 블로그 저장소에 넣는 PR을 만들고 자동 머지를 건다 */
+
+export const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const API = 'https://api.github.com';
+
+export function prepareMarkdown(markdown) {
+  const text = markdown.replace(/\r\n/g, '\n');
+  const m = text.match(/^---\n([\s\S]*?)\n---\n?/);
+  if (!m) throw new Error('머리말(---)이 없다');
+  const front = m[1]
+    .split('\n')
+    .filter((line) => !/^(draft|sample):\s*(true|false)\s*$/.test(line))
+    .join('\n');
+  return `---\n${front}\n---\n${text.slice(m[0].length)}`;
+}
+
+export function titleOf(markdown) {
+  const m = markdown.match(/^title:\s*(.+)$/m);
+  return m ? m[1].trim().replace(/^(['"])(.*)\1$/, '$2') : undefined;
+}
+
+export function utf8ToBase64(text) {
+  const bytes = new TextEncoder().encode(text);
+  let binary = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(binary);
+}
+
+function stamp(date) {
+  return date.toISOString().replace(/[-:]/g, '').replace(/\..+$/, '').replace('T', '-');
+}
+
+/**
+ * @param {{ slug: string, markdown: string, env: Record<string, string | undefined>, by?: string, fetchImpl?: typeof fetch, now?: Date }} input
+ */
+export async function publish({ slug, markdown, env, by = 'unknown', fetchImpl = fetch, now = new Date() }) {
+  if (!SLUG_PATTERN.test(slug)) throw new PublishError(400, 'slug 형식이 틀렸다');
+  const repo = env.GITHUB_REPO;
+  const base = env.GITHUB_BASE || 'main';
+  if (!repo || !/^[\w.-]+\/[\w.-]+$/.test(repo)) throw new PublishError(500, 'GITHUB_REPO 설정이 틀렸다');
+  const body = prepareMarkdown(markdown);
+  const title = titleOf(body) ?? slug;
+  const path = `src/content/posts/${slug}.md`;
+  const branch = `publish/${slug}-${stamp(now)}`;
+
+  if (env.DRY_RUN === '1') {
+    return { ok: true, dryRun: true, repo, base, branch, path, title, bytes: new TextEncoder().encode(body).length };
+  }
+  if (!env.GITHUB_TOKEN) throw new PublishError(500, 'GITHUB_TOKEN(Worker secret)이 없다');
+
+  const gh = async (method, url, payload, okStatuses = [200, 201]) => {
+    const res = await fetchImpl(url.startsWith('http') ? url : `${API}${url}`, {
+      method,
+      headers: {
+        Accept: 'application/vnd.github+json',
+        Authorization: `Bearer ${env.GITHUB_TOKEN}`,
+        'X-GitHub-Api-Version': '2022-11-28',
+        'User-Agent': 'blog-publish-worker',
+        ...(payload ? { 'Content-Type': 'application/json' } : {}),
+      },
+      body: payload ? JSON.stringify(payload) : undefined,
+    });
+    if (!okStatuses.includes(res.status)) {
+      const detail = (await res.text()).slice(0, 300);
+      throw new PublishError(502, `GitHub ${method} ${url.replace(API, '')} → ${res.status} ${detail}`);
+    }
+    return res.status === 204 ? null : res.json().then((data) => ({ status: res.status, data }));
+  };
+
+  const head = await gh('GET', `/repos/${repo}/git/ref/heads/${encodeURIComponent(base)}`);
+  await gh('POST', `/repos/${repo}/git/refs`, { ref: `refs/heads/${branch}`, sha: head.data.object.sha });
+
+  const existing = await gh('GET', `/repos/${repo}/contents/${path}?ref=${encodeURIComponent(base)}`, undefined, [200, 404]);
+  const mode = existing.status === 200 ? 'update' : 'new';
+  await gh('PUT', `/repos/${repo}/contents/${path}`, {
+    message: `${mode === 'update' ? 'Update' : 'Publish'}: ${title}`,
+    content: utf8ToBase64(body),
+    branch,
+    ...(mode === 'update' ? { sha: existing.data.sha } : {}),
+  });
+
+  const pr = await gh('POST', `/repos/${repo}/pulls`, {
+    title: `${mode === 'update' ? 'Update' : 'Publish'}: ${title}`,
+    head: branch,
+    base,
+    body: `검토 페이지에서 공개 버튼으로 만든 PR이다.\n\n- 글: \`${path}\`\n- 누른 사람: ${by}\n- 필수 검사를 통과하면 자동으로 머지되고 배포된다.`,
+  });
+
+  let warning;
+  try {
+    const result = await gh('POST', '/graphql', {
+      query:
+        'mutation($id: ID!) { enablePullRequestAutoMerge(input: { pullRequestId: $id, mergeMethod: SQUASH }) { pullRequest { number } } }',
+      variables: { id: pr.data.node_id },
+    });
+    if (result.data.errors?.length) warning = `Auto-merge off: ${result.data.errors[0].message}`;
+  } catch (error) {
+    warning = `Auto-merge off: ${error.message}`;
+  }
+
+  return { ok: true, mode, branch, path, prUrl: pr.data.html_url, prNumber: pr.data.number, autoMerge: !warning, warning };
+}
+
+export class PublishError extends Error {
+  constructor(status, message) {
+    super(message);
+    this.status = status;
+  }
+}

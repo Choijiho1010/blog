@@ -1,0 +1,93 @@
+---
+/** 조합 부품: 글 목록의 한 줄 (Tag + 날짜 + 제목 + 요약) */
+import Tag from '~/components/base/Tag.astro';
+import { categoryLabel, type CategoryId } from '~/data/categories';
+import { formatDate, isoDate } from '~/lib/format';
+import { postUrl } from '~/lib/posts';
+
+interface Props {
+  slug: string;
+  title: string;
+  description: string;
+  date: Date;
+  category: CategoryId;
+  isDraft?: boolean;
+  headingLevel?: 2 | 3;
+}
+const { slug, title, description, date, category, isDraft = false, headingLevel = 3 } = Astro.props;
+const Heading = headingLevel === 2 ? 'h2' : 'h3';
+---
+
+<article class="post-item">
+  <div class="post-item__top">
+    <Tag variant={category} label={categoryLabel(category)} />
+    {isDraft && <Tag variant="draft" label="Draft" />}
+    <time datetime={isoDate(date)}>{formatDate(date)}</time>
+  </div>
+  <Heading class="post-item__title"><a href={postUrl(slug)}>{title}</a></Heading>
+  <p>{description}</p>
+</article>
+
+<style>
+  .post-item {
+    position: relative;
+    padding: var(--space-5) var(--space-6);
+    margin-inline: calc(var(--space-6) * -1);
+    border-radius: var(--radius-md);
+    transition: background-color var(--duration-fast) var(--ease-out);
+  }
+
+  .post-item:hover,
+  .post-item:focus-within {
+    background: var(--color-surface);
+  }
+
+  .post-item__top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-3);
+    margin-bottom: var(--space-1);
+  }
+
+  time {
+    font-size: var(--text-xs);
+    color: var(--color-text-muted);
+  }
+
+  .post-item__title {
+    margin: 0 0 var(--space-1);
+    font-size: var(--text-xl);
+    font-weight: var(--weight-bold);
+    letter-spacing: var(--tracking-snug);
+    line-height: var(--leading-title);
+  }
+
+  .post-item__title a::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: var(--radius-md);
+  }
+
+  .post-item__title a:focus-visible {
+    outline: none;
+  }
+
+  .post-item__title a:focus-visible::after {
+    outline: var(--size-focus-ring) solid var(--color-focus);
+  }
+
+  p {
+    margin: 0;
+    font-size: var(--text-sm);
+    color: var(--color-text-muted);
+  }
+
+  @media (max-width: 639px) {
+    .post-item {
+      padding: var(--space-4);
+      margin-inline: calc(var(--space-4) * -1);
+    }
+  }
+</style>

@@ -1,0 +1,91 @@
+---
+/** 섹션: 검토할 초안 목록 */
+import SectionHead from '~/components/base/SectionHead.astro';
+import ReviewItem from '~/components/composite/ReviewItem.astro';
+import type { ReviewItem as Item } from '~/lib/review';
+
+interface Props {
+  items: Item[];
+}
+const { items } = Astro.props;
+---
+
+<section class="section review-list" aria-labelledby="review-title">
+  <SectionHead level={1} id="review-title" title="Review" />
+  <p class="review-list__intro">
+    초안을 실제 디자인으로 열어 보고, 공개할 글만 Publish를 누른다. 누르면 검사를 거쳐 몇 분 안에 사이트에 올라간다.
+  </p>
+  {
+    items.length ? (
+      <ul class="review-list__items">
+        {items.map((item) => (
+          <ReviewItem item={item} />
+        ))}
+      </ul>
+    ) : (
+      <p class="review-list__empty">검토할 초안이 없다.</p>
+    )
+  }
+</section>
+
+<script>
+  document.addEventListener('click', async (event) => {
+    const target = event.target;
+    if (!(target instanceof Element)) return;
+    const button = target.closest<HTMLButtonElement>('button[data-publish]');
+    if (!button) return;
+    const slug = button.dataset.publish ?? '';
+    const title = button.dataset.title ?? slug;
+    const status = document.getElementById(`publish-status-${slug}`);
+    if (!window.confirm(`Publish “${title}”?`)) return;
+    button.disabled = true;
+    if (status) status.textContent = 'Publishing…';
+    try {
+      const res = await fetch('/api/publish', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ slug }),
+      });
+      const data = (await res.json().catch(() => ({}))) as {
+        prUrl?: string;
+        error?: string;
+        warning?: string;
+        dryRun?: boolean;
+        branch?: string;
+      };
+      if (!res.ok) throw new Error(data.error ?? `HTTP ${res.status}`);
+      if (status) {
+        status.textContent = '';
+        if (data.dryRun) {
+          status.textContent = `Dry run · ${data.branch ?? ''}`;
+          return;
+        }
+        status.append(data.warning ? `${data.warning} · ` : 'Queued · ');
+        if (data.prUrl) {
+          const link = document.createElement('a');
+          link.href = data.prUrl;
+          link.textContent = 'View PR';
+          link.target = '_blank';
+          link.rel = 'noopener';
+          status.append(link);
+        }
+      }
+    } catch (error) {
+      button.disabled = false;
+      if (status) status.textContent = `Failed · ${error instanceof Error ? error.message : String(error)}`;
+    }
+  });
+</script>
+
+<style>
+  .review-list__intro,
+  .review-list__empty {
+    color: var(--color-text-muted);
+  }
+
+  .review-list__items {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+</style>

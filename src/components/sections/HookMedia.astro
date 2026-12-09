@@ -1,0 +1,23 @@
+---
+/** 섹션: 글 맨 앞의 후킹 미디어(만화나 영상) */
+import Comic from '~/components/composite/Comic.astro';
+import VideoEmbed from '~/components/composite/VideoEmbed.astro';
+import type { Post } from '~/lib/posts';
+
+interface Props {
+  hook: NonNullable<Post['data']['hook']>;
+}
+const { hook } = Astro.props;
+---
+
+<div class="hook">
+  {hook.type === 'comic' && <Comic title={hook.title} panels={hook.panels} eager />}
+  {hook.type === 'shorts' && <VideoEmbed youtubeId={hook.youtubeId} title={hook.title} format="shorts" eager />}
+  {hook.type === 'longform' && <VideoEmbed youtubeId={hook.youtubeId} title={hook.title} format="longform" eager />}
+</div>
+
+<style>
+  .hook {
+    margin-bottom: var(--space-10);
+  }
+</style>

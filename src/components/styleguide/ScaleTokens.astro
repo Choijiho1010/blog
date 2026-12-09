@@ -1,0 +1,156 @@
+---
+/** 스타일가이드 전용: 간격·모서리·크기 토큰 견본 */
+import type { Token } from '~/lib/tokens';
+
+interface Props {
+  kind: 'space' | 'radius' | 'table';
+  tokens: Token[];
+  caption?: string;
+}
+const { kind, tokens, caption } = Astro.props;
+---
+
+{
+  kind === 'space' && (
+    <ul class="scale scale--space">
+      {tokens.map((t) => (
+        <li>
+          <code>{t.name}</code>
+          <span class="scale__bar" style={{ width: `var(${t.name})` }} />
+          <span class="scale__value">{t.value}</span>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+{
+  kind === 'radius' && (
+    <ul class="scale scale--radius">
+      {tokens.map((t) => (
+        <li>
+          <span class="scale__box" style={{ borderRadius: `var(${t.name})` }} />
+          <code>{t.name}</code>
+          <span class="scale__value">{t.value}</span>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+{
+  kind === 'table' && (
+    <div class="scale__table-wrap">
+      <table class="scale__table">
+        {caption && <caption lang="en">{caption}</caption>}
+        <thead>
+          <tr>
+            <th scope="col" lang="en">Token</th>
+            <th scope="col" lang="en">Value</th>
+          </tr>
+        </thead>
+        <tbody>
+          {tokens.map((t) => (
+            <tr>
+              <td>
+                <code>{t.name}</code>
+              </td>
+              <td>
+                {t.value}
+                {t.mobile && ` · 휴대폰 ${t.mobile}`}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  )
+}
+
+<style>
+  .scale {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    width: 100%;
+  }
+
+  code {
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+  }
+
+  .scale__value {
+    font-size: var(--text-2xs);
+    color: var(--color-text-muted);
+  }
+
+  .scale--space {
+    display: grid;
+    gap: var(--space-2);
+  }
+
+  .scale--space li {
+    display: grid;
+    grid-template-columns: var(--size-thumb) auto minmax(0, 1fr);
+    align-items: center;
+    gap: var(--space-3);
+  }
+
+  .scale__bar {
+    display: block;
+    height: var(--space-3);
+    border-radius: var(--radius-xs);
+    background: var(--color-accent-mid);
+  }
+
+  .scale--radius {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-5);
+  }
+
+  .scale--radius li {
+    display: grid;
+    justify-items: center;
+    gap: var(--space-1);
+  }
+
+  .scale__box {
+    display: block;
+    width: var(--size-play);
+    height: var(--size-play);
+    background: var(--color-accent-soft);
+    box-shadow: var(--shadow-ring);
+  }
+
+  .scale__table-wrap {
+    width: 100%;
+    overflow-x: auto;
+  }
+
+  .scale__table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: var(--text-sm);
+  }
+
+  caption {
+    padding-bottom: var(--space-2);
+    font-weight: var(--weight-bold);
+    text-align: left;
+  }
+
+  th,
+  td {
+    padding: var(--space-2) var(--space-3);
+    border-bottom: var(--size-hairline) solid var(--color-line);
+    text-align: left;
+    vertical-align: top;
+  }
+
+  th {
+    font-size: var(--text-xs);
+    color: var(--color-text-muted);
+  }
+</style>

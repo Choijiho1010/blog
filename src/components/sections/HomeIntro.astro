@@ -1,0 +1,22 @@
+---
+/** 섹션: 홈 첫 문단 */
+import { PROFILE } from '~/data/profile';
+---
+
+<p class="home-intro">{PROFILE.homeIntro}</p>
+
+<style>
+  .home-intro {
+    margin: 0 0 var(--space-8);
+    font-size: var(--text-2xl);
+    font-weight: var(--weight-medium);
+    letter-spacing: var(--tracking-normal);
+    line-height: var(--leading-base);
+  }
+
+  @media (max-width: 639px) {
+    .home-intro {
+      font-size: var(--text-xl);
+    }
+  }
+</style>

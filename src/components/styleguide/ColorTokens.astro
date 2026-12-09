@@ -1,0 +1,104 @@
+---
+/** 스타일가이드 전용: 색 토큰 견본(밝은·어두운 모드) */
+import type { Token } from '~/lib/tokens';
+
+interface Props {
+  tokens: Token[];
+}
+const { tokens } = Astro.props;
+const modes = [
+  { id: 'light', label: 'Light' },
+  { id: 'dark', label: 'Dark' },
+] as const;
+---
+
+<div class="color-tokens">
+  {
+    modes.map((mode) => (
+      <div class:list={['color-tokens__panel', `color-tokens__panel--${mode.id}`]}>
+        <h3 lang="en">{mode.label}</h3>
+        <ul>
+          {tokens.map((t) => (
+            <li>
+              <span class="color-tokens__chip" style={{ background: `var(${t.name})` }} />
+              <code>{t.name}</code>
+              <span class="color-tokens__value">{(mode.id === 'light' ? t.light : t.dark) ?? t.value}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    ))
+  }
+</div>
+
+<style>
+  .color-tokens {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-4);
+    width: 100%;
+  }
+
+  .color-tokens__panel {
+    padding: var(--space-5);
+    border-radius: var(--radius-md);
+    background: var(--color-bg);
+    color: var(--color-text);
+    box-shadow: var(--shadow-ring);
+  }
+
+  .color-tokens__panel--light {
+    color-scheme: light;
+  }
+
+  .color-tokens__panel--dark {
+    color-scheme: dark;
+  }
+
+  h3 {
+    margin: 0 0 var(--space-4);
+    font-size: var(--text-md);
+  }
+
+  ul {
+    display: grid;
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  li {
+    display: grid;
+    grid-template-columns: var(--space-10) minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    column-gap: var(--space-3);
+    align-items: center;
+  }
+
+  .color-tokens__chip {
+    grid-row: span 2;
+    width: var(--space-10);
+    height: var(--space-10);
+    border-radius: var(--radius-sm);
+    box-shadow: inset 0 0 0 var(--size-hairline) var(--color-text-muted);
+  }
+
+  code {
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    overflow-wrap: anywhere;
+  }
+
+  .color-tokens__value {
+    font-size: var(--text-2xs);
+    color: var(--color-text-muted);
+    overflow-wrap: anywhere;
+  }
+
+  @media (max-width: 767px) {
+    .color-tokens {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>

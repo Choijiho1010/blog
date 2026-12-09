@@ -1,0 +1,92 @@
+---
+/** 스타일가이드 전용: 글꼴과 글자 크기 단계 */
+import type { Token } from '~/lib/tokens';
+
+interface Props {
+  fonts: Token[];
+  sizes: Token[];
+}
+const { fonts, sizes } = Astro.props;
+const sample = '다람쥐 헌 쳇바퀴에 타고파 · Design tokens 0123';
+---
+
+<div class="type-tokens">
+  <ul class="type-tokens__fonts">
+    {
+      fonts.map((t) => (
+        <li>
+          <code>{t.name}</code>
+          <p style={{ fontFamily: `var(${t.name})` }}>{sample}</p>
+          <span>{t.value}</span>
+        </li>
+      ))
+    }
+  </ul>
+
+  <ul class="type-tokens__sizes">
+    {
+      sizes.map((t) => (
+        <li>
+          <div class="type-tokens__meta">
+            <code>{t.name}</code>
+            <span>
+              {t.value}
+              {t.mobile && ` · 휴대폰 ${t.mobile}`}
+            </span>
+          </div>
+          <p style={{ fontSize: `var(${t.name})` }}>{sample}</p>
+        </li>
+      ))
+    }
+  </ul>
+</div>
+
+<style>
+  .type-tokens {
+    display: grid;
+    gap: var(--space-8);
+    width: 100%;
+  }
+
+  ul {
+    display: grid;
+    gap: var(--space-4);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  li {
+    display: grid;
+    gap: var(--space-1);
+    min-width: 0;
+  }
+
+  p {
+    margin: 0;
+    line-height: var(--leading-snug);
+    overflow-wrap: anywhere;
+  }
+
+  .type-tokens__fonts p {
+    font-size: var(--text-xl);
+  }
+
+  code {
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+  }
+
+  span {
+    font-size: var(--text-2xs);
+    color: var(--color-text-muted);
+    overflow-wrap: anywhere;
+  }
+
+  .type-tokens__meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-1) var(--space-3);
+  }
+</style>

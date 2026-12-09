@@ -1,0 +1,16 @@
+---
+/** 섹션: 이 블로그의 글을 쓰는 방식 */
+import SectionHead from '~/components/base/SectionHead.astro';
+import { PROFILE } from '~/data/profile';
+---
+
+<section class="section" aria-labelledby="how-title">
+  <SectionHead id="how-title" title="How I write" />
+  <p>{PROFILE.howIWrite}</p>
+</section>
+
+<style>
+  p {
+    margin: 0;
+  }
+</style>

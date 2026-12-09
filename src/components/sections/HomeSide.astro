@@ -1,0 +1,122 @@
+---
+/** 섹션: 홈 왼쪽 칸 — 이름, 한 줄, 메뉴, 바깥 링크 */
+import ThemeToggle from '~/components/base/ThemeToggle.astro';
+import { LINKS, NAV, SITE } from '~/config/site';
+import { PROFILE } from '~/data/profile';
+
+const elsewhere = [
+  { label: 'GitHub', href: LINKS.github, me: true },
+  { label: 'Email', href: LINKS.email ? `mailto:${LINKS.email}` : '', me: false },
+  { label: 'RSS', href: LINKS.rss, me: false },
+].filter((l) => l.href);
+---
+
+<aside class="home-side" aria-label="Profile">
+  <div class="home-side__inner">
+    <h1>{SITE.name}</h1>
+    <p class="home-side__line">{PROFILE.homeLine}</p>
+    <!-- [html-validate-disable-next unique-landmark: 1024px 이상에서만 보이고, 그때 상단 바 메뉴는 숨는다] -->
+    <nav class="home-side__nav" aria-label="Main" lang="en">
+      <ul>
+        {NAV.map((item) => <li><a href={item.href}>{item.label}</a></li>)}
+      </ul>
+    </nav>
+    <ul class="home-side__elsewhere" lang="en">
+      {elsewhere.map((l) => <li><a href={l.href} rel={l.me ? 'me' : undefined}>{l.label}</a></li>)}
+      <li class="home-side__theme"><ThemeToggle /></li>
+    </ul>
+  </div>
+</aside>
+
+<style>
+  .home-side {
+    padding: var(--space-16) var(--space-10);
+  }
+
+  .home-side__inner {
+    position: sticky;
+    top: var(--space-16);
+  }
+
+  h1 {
+    margin: 0 0 var(--space-3);
+    font-size: var(--text-5xl);
+    font-weight: var(--weight-black);
+    letter-spacing: var(--tracking-tighter);
+    line-height: var(--leading-tight);
+  }
+
+  .home-side__line {
+    margin: 0 0 var(--space-8);
+    font-size: var(--text-sm);
+    color: var(--color-text-muted);
+  }
+
+  ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .home-side__nav {
+    margin-bottom: var(--space-8);
+  }
+
+  .home-side__nav a {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--size-tap);
+    font-size: var(--text-lg);
+    font-weight: var(--weight-bold);
+  }
+
+  .home-side__elsewhere {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-4);
+    font-size: var(--text-sm);
+    color: var(--color-text-muted);
+  }
+
+  .home-side__elsewhere a {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--size-tap);
+    text-decoration: underline;
+    text-decoration-color: var(--color-line);
+    text-underline-offset: 0.3em;
+  }
+
+  .home-side__nav a:hover,
+  .home-side__elsewhere a:hover {
+    color: var(--color-link);
+  }
+
+  @media (max-width: 1023px) {
+    .home-side {
+      width: 100%;
+      max-width: var(--size-content);
+      margin: 0 auto;
+      padding: var(--space-10) var(--space-6) var(--space-6);
+    }
+
+    .home-side__inner {
+      position: static;
+    }
+
+    .home-side__nav,
+    .home-side__theme {
+      display: none;
+    }
+
+    .home-side__line {
+      margin-bottom: var(--space-2);
+    }
+  }
+
+  @media (max-width: 639px) {
+    .home-side {
+      padding: var(--space-8) var(--space-5) var(--space-4);
+    }
+  }
+</style>

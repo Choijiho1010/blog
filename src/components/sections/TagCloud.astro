@@ -1,0 +1,45 @@
+---
+/** 섹션: 태그 전체 목록과 글 수 */
+import Tag from '~/components/base/Tag.astro';
+import { tagLabel } from '~/data/tags';
+
+interface Props {
+  counts: { tag: string; count: number }[];
+}
+const { counts } = Astro.props;
+---
+
+{counts.length === 0 && <p class="tag-cloud__empty">아직 태그가 없다.</p>}
+<ul class="tag-cloud">
+  {
+    counts.map(({ tag, count }) => (
+      <li>
+        <Tag variant="topic" label={tagLabel(tag)} href={`/tags/${tag}/`} />
+        <span>{count}</span>
+      </li>
+    ))
+  }
+</ul>
+
+<style>
+  .tag-cloud {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3) var(--space-5);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  li {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1-5);
+  }
+
+  span,
+  .tag-cloud__empty {
+    font-size: var(--text-xs);
+    color: var(--color-text-muted);
+  }
+</style>

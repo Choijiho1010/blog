@@ -1,0 +1,51 @@
+{
+  "name": "blog",
+  "type": "module",
+  "version": "0.1.0",
+  "private": true,
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "build:preview": "PREVIEW=1 astro build",
+    "build:samples": "SAMPLES=1 astro build",
+    "preview": "astro preview",
+    "check": "astro check",
+    "lint": "npm run lint:css",
+    "lint:css": "stylelint \"src/**/*.{css,astro}\"",
+    "test": "node --test",
+    "verify": "npm run lint && npm run check && npm run build && npm test && npm run audit && npm run audit:samples",
+    "img": "node --env-file-if-exists=.env scripts/img/cli.mjs",
+    "audit": "node scripts/audit/cli.mjs dist",
+    "audit:samples": "SAMPLES=1 astro build && node scripts/audit/cli.mjs dist-samples",
+    "brand": "node scripts/brand/make-images.mjs"
+  },
+  "dependencies": {
+    "@astrojs/markdown-satteri": "^0.4.10",
+    "@astrojs/rss": "^4.0.20",
+    "@astrojs/sitemap": "^3.7.7",
+    "@fontsource-variable/jetbrains-mono": "^5.3.1",
+    "@fontsource-variable/noto-sans-kr": "^5.3.2",
+    "astro": "^7.4.14"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.12",
+    "@types/node": "^26.6.11",
+    "aws4fetch": "^1.0.20",
+    "axe-core": "4.14.1",
+    "css-select": "6.0.0",
+    "domutils": "3.2.2",
+    "html-validate": "11.24.0",
+    "htmlparser2": "9.1.0",
+    "postcss-html": "^2.0.1",
+    "sharp": "^0.35.6",
+    "stylelint": "^18.2.0",
+    "stylelint-config-html": "^2.0.0",
+    "stylelint-config-recommended": "^19.1.0",
+    "stylelint-declaration-strict-value": "^1.13.0",
+    "typescript": "^6.0.3",
+    "wrangler": "^4.171.1"
+  }
+}

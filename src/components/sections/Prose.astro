@@ -1,0 +1,145 @@
+---
+/** 섹션: 글 본문(Markdown) 타이포그래피 */
+---
+
+<div class="prose"><slot /></div>
+
+<style>
+  .prose {
+    max-width: var(--size-article);
+    font-size: var(--text-lg);
+    line-height: var(--leading-body);
+  }
+
+  .prose :global(:is(p, ul, ol, blockquote, pre, figure, table, hr)) {
+    margin: 0 0 var(--space-6);
+  }
+
+  .prose :global(h2) {
+    margin: var(--space-12) 0 var(--space-4);
+    font-size: var(--text-2xl);
+    font-weight: var(--weight-black);
+    letter-spacing: var(--tracking-tight);
+    line-height: var(--leading-snug);
+  }
+
+  .prose :global(h3) {
+    margin: var(--space-10) 0 var(--space-3);
+    font-size: var(--text-xl);
+    font-weight: var(--weight-bold);
+    letter-spacing: var(--tracking-snug);
+    line-height: var(--leading-title);
+  }
+
+  .prose :global(:is(h2, h3) + :is(h2, h3)) {
+    margin-top: var(--space-4);
+  }
+
+  .prose :global(a) {
+    color: var(--color-link);
+    text-decoration: underline;
+    text-decoration-thickness: 0.08em;
+    text-underline-offset: 0.2em;
+  }
+
+  .prose :global(:is(ul, ol)) {
+    padding-left: var(--space-6);
+  }
+
+  .prose :global(li) {
+    margin-bottom: var(--space-2);
+  }
+
+  .prose :global(li > :is(ul, ol)) {
+    margin: var(--space-2) 0 0;
+  }
+
+  .prose :global(strong) {
+    font-weight: var(--weight-bold);
+  }
+
+  .prose :global(:not(pre) > code) {
+    padding: var(--space-0-5) var(--space-1-5);
+    border-radius: var(--radius-xs);
+    background: var(--color-accent-soft);
+    font-family: var(--font-mono);
+    font-size: var(--text-code-inline);
+  }
+
+  .prose :global(pre) {
+    padding: var(--space-5) var(--space-6);
+    border-radius: var(--radius-md);
+    overflow-x: auto;
+    background: var(--color-code-bg);
+    color: var(--color-code-text);
+    font-family: var(--font-mono);
+    font-size: var(--text-code);
+    line-height: var(--leading-code);
+    tab-size: 2;
+    scrollbar-color: var(--astro-code-token-comment) var(--color-code-bg);
+  }
+
+  .prose :global(pre code) {
+    font-family: var(--font-mono);
+    font-size: inherit;
+  }
+
+  .prose :global(blockquote) {
+    padding: var(--space-5) var(--space-6);
+    border-radius: var(--radius-md);
+    background: var(--color-accent-soft);
+    font-size: var(--text-md);
+  }
+
+  .prose :global(blockquote > :last-child) {
+    margin-bottom: 0;
+  }
+
+  .prose :global(img) {
+    display: block;
+    border-radius: var(--radius-lg);
+  }
+
+  .prose :global(figcaption) {
+    margin-top: var(--space-2);
+    font-size: var(--text-xs);
+    color: var(--color-text-muted);
+    text-align: center;
+  }
+
+  .prose :global(hr) {
+    height: var(--size-hairline);
+    border: 0;
+    background: var(--color-line);
+  }
+
+  .prose :global(table) {
+    display: block;
+    width: max-content;
+    max-width: 100%;
+    overflow-x: auto;
+    border-collapse: collapse;
+    font-size: var(--text-sm);
+  }
+
+  .prose :global(:is(th, td)) {
+    padding: var(--space-2) var(--space-3);
+    border-bottom: var(--size-hairline) solid var(--color-line);
+    text-align: left;
+    vertical-align: top;
+  }
+
+  .prose :global(th) {
+    font-weight: var(--weight-bold);
+  }
+
+  @media (max-width: 639px) {
+    .prose :global(pre) {
+      padding: var(--space-4);
+    }
+
+    .prose :global(h2) {
+      margin-top: var(--space-10);
+    }
+  }
+</style>

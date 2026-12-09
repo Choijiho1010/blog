@@ -1,0 +1,245 @@
+---
+/** 스타일가이드: 모든 토큰과 부품 견본 */
+import { Code } from 'astro:components';
+import PillLink from '~/components/base/PillLink.astro';
+import SectionHead from '~/components/base/SectionHead.astro';
+import Tag from '~/components/base/Tag.astro';
+import ThemeToggle from '~/components/base/ThemeToggle.astro';
+import CategoryChips from '~/components/composite/CategoryChips.astro';
+import Character from '~/components/composite/Character.astro';
+import CodeCard from '~/components/composite/CodeCard.astro';
+import Comic from '~/components/composite/Comic.astro';
+import ContactLinks from '~/components/composite/ContactLinks.astro';
+import JobItem from '~/components/composite/JobItem.astro';
+import NowBox from '~/components/composite/NowBox.astro';
+import PostItem from '~/components/composite/PostItem.astro';
+import PrevNext from '~/components/composite/PrevNext.astro';
+import ProjectCard from '~/components/composite/ProjectCard.astro';
+import RowItem from '~/components/composite/RowItem.astro';
+import TagList from '~/components/composite/TagList.astro';
+import VideoEmbed from '~/components/composite/VideoEmbed.astro';
+import ArticleCode from '~/components/sections/ArticleCode.astro';
+import ExperienceSection from '~/components/sections/ExperienceSection.astro';
+import ProjectsSection from '~/components/sections/ProjectsSection.astro';
+import Prose from '~/components/sections/Prose.astro';
+import RecentPosts from '~/components/sections/RecentPosts.astro';
+import TagCloud from '~/components/sections/TagCloud.astro';
+import ColorTokens from '~/components/styleguide/ColorTokens.astro';
+import ScaleTokens from '~/components/styleguide/ScaleTokens.astro';
+import SgSection from '~/components/styleguide/SgSection.astro';
+import Specimen from '~/components/styleguide/Specimen.astro';
+import TypeTokens from '~/components/styleguide/TypeTokens.astro';
+import { SITE } from '~/config/site';
+import { ACTIVITIES } from '~/data/activities';
+import { EXPERIENCE } from '~/data/experience';
+import { NOW } from '~/data/now';
+import { PROJECTS } from '~/data/projects';
+import PageLayout from '~/layouts/PageLayout.astro';
+import { getPosts, postUrl, tagCounts } from '~/lib/posts';
+import { tokensWithPrefix } from '~/lib/tokens';
+
+const posts = await getPosts();
+const [latest, older] = posts;
+const job = EXPERIENCE[0];
+const row = ACTIVITIES[0];
+const featured = PROJECTS.filter((p) => p.featured).slice(0, 2);
+const sampleTags = tagCounts(posts)
+  .slice(0, 2)
+  .map((t) => t.tag);
+
+const comicPanels = Array.from({ length: 8 }, (_, i) => ({
+  src: `/styleguide/comic-${i + 1}.svg`,
+  alt: `견본 ${i + 1}컷`,
+}));
+
+const codeSample = `// 부품은 토큰만 쓴다
+const card = {
+  padding: 'var(--space-5)',
+  radius: 'var(--radius-md)',
+};`;
+
+const pageSections = [
+  { name: 'SiteHeader', where: '모든 페이지 위', href: '/posts/' },
+  { name: 'SiteFooter', where: '모든 페이지 아래', href: '/posts/' },
+  { name: 'HomeSide · HomeIntro · NowSection', where: '홈', href: '/' },
+  { name: 'AboutHero · RowsSection · OutsideWork · HowIWrite', where: 'About', href: '/about/' },
+  { name: 'PostList', where: 'Posts', href: '/posts/' },
+  { name: 'ArticleHeader · HookMedia', where: '글', href: latest ? postUrl(latest.slug) : '/posts/' },
+  { name: 'ProjectGrid', where: 'Projects', href: '/projects/' },
+  { name: 'NotFound', where: '없는 주소', href: '/404/' },
+];
+---
+
+<PageLayout
+  title="Styleguide"
+  description={`${SITE.title}의 디자인 토큰과 부품`}
+  width="wide"
+  noindex
+>
+  <SectionHead level={1} title="Styleguide" />
+
+  <SgSection
+    id="sg-colors"
+    layer="1. Tokens"
+    title="Color"
+    intro="src/styles/tokens.css에서 읽어 칠한다. 왼쪽은 밝은 모드, 오른쪽은 어두운 모드다."
+  >
+    <ColorTokens tokens={tokensWithPrefix('--color-')} />
+    <Specimen name="Code colors" file="styles/tokens.css" note="코드 블록은 두 모드 모두 어두운 면을 쓴다(Shiki css-variables).">
+      <ColorTokens tokens={tokensWithPrefix('--astro-code-')} />
+    </Specimen>
+  </SgSection>
+
+  <SgSection id="sg-type" layer="1. Tokens" title="Type">
+    <TypeTokens fonts={tokensWithPrefix('--font-')} sizes={tokensWithPrefix('--text-')} />
+    <ScaleTokens kind="table" caption="Line height · Tracking · Weight" tokens={tokensWithPrefix('--leading-', '--tracking-', '--weight-')} />
+  </SgSection>
+
+  <SgSection id="sg-space" layer="1. Tokens" title="Space · Radius · Size">
+    <ScaleTokens kind="space" tokens={tokensWithPrefix('--space-')} />
+    <ScaleTokens kind="radius" tokens={tokensWithPrefix('--radius-')} />
+    <ScaleTokens kind="table" caption="Size · Layer · Motion" tokens={tokensWithPrefix('--size-', '--shadow-', '--z-', '--duration-', '--ease-', '--blur-')} />
+  </SgSection>
+
+  <SgSection id="sg-base" layer="2. Base" title="Base components">
+    <Specimen layout="row" name="Tag" file="base/Tag.astro" note="카테고리 3종, 주제 태그, 초안 표시">
+      <Tag variant="tech" label="Tech" />
+      <Tag variant="diary" label="Diary" />
+      <Tag variant="retrospective" label="Retrospective" />
+      <Tag variant="topic" label="AI Engineering" href="/tags/" />
+      <Tag variant="draft" label="Draft" />
+    </Specimen>
+    <Specimen layout="row" name="PillLink" file="base/PillLink.astro" note="누르는 곳 높이 44px">
+      <PillLink href="/about/" label="Primary" variant="primary" />
+      <PillLink href="/about/" label="Default" />
+    </Specimen>
+    <Specimen name="SectionHead" file="base/SectionHead.astro">
+      <SectionHead title="Section title" href="/posts/" />
+    </Specimen>
+    <Specimen layout="row" name="ThemeToggle" file="base/ThemeToggle.astro" note="누를 때마다 시스템 → 밝게 → 어둡게. 선택은 이 기기에 저장된다.">
+      <ThemeToggle />
+    </Specimen>
+  </SgSection>
+
+  <SgSection id="sg-composite" layer="3. Composite" title="Composite components">
+    <Specimen name="CategoryChips" file="composite/CategoryChips.astro">
+      <CategoryChips current="all" label="Categories sample" />
+    </Specimen>
+    {
+      latest ? (
+        <Specimen name="PostItem" file="composite/PostItem.astro">
+          <PostItem
+            slug={latest.slug}
+            title={latest.data.title}
+            description={latest.data.description}
+            date={latest.data.date}
+            category={latest.data.category}
+            isDraft={latest.isDraft}
+          />
+        </Specimen>
+      ) : (
+        <Specimen name="PostItem" file="composite/PostItem.astro" note="공개된 글이 생기면 여기에 첫 글이 나온다." />
+      )
+    }
+    {
+      sampleTags.length ? (
+        <Specimen name="TagList" file="composite/TagList.astro">
+          <TagList tags={sampleTags} />
+        </Specimen>
+      ) : (
+        <Specimen name="TagList" file="composite/TagList.astro" note="태그가 달린 글이 생기면 여기에 나온다." />
+      )
+    }
+    <Specimen name="NowBox" file="composite/NowBox.astro">
+      <NowBox id="now-title-sample" items={NOW.items} updated={NOW.updated} />
+    </Specimen>
+    {
+      featured[0] && (
+        <Specimen name="ProjectCard" file="composite/ProjectCard.astro">
+          <ProjectCard project={featured[0]} />
+        </Specimen>
+      )
+    }
+    {
+      job && (
+        <Specimen name="JobItem" file="composite/JobItem.astro" note="summary는 홈, full은 About에서 쓴다.">
+          <JobItem job={job} variant="summary" />
+          <JobItem job={job} variant="full" />
+        </Specimen>
+      )
+    }
+    {
+      row && (
+        <Specimen layout="list" name="RowItem" file="composite/RowItem.astro">
+          <RowItem row={row} />
+        </Specimen>
+      )
+    }
+    <Specimen name="CodeCard" file="composite/CodeCard.astro" note="글 머리말의 repo 값으로 GitHub 폴더에 연결한다.">
+      <CodeCard repo={`${SITE.repo}/src/styles`} />
+    </Specimen>
+    <Specimen name="VideoEmbed" file="composite/VideoEmbed.astro" note="누르기 전에는 썸네일만 받는다. 견본 ID라 재생되지는 않는다.">
+      <VideoEmbed youtubeId="styleguide-demo" title="세로 쇼츠 견본" format="shorts" />
+      <VideoEmbed youtubeId="styleguide-demo" title="가로 영상 견본" format="longform" />
+    </Specimen>
+    <Specimen name="Comic" file="composite/Comic.astro" note="큰 화면 두 컷, 휴대폰 한 컷. 이전·다음 버튼은 자바스크립트가 있을 때만 보인다.">
+      <Comic title="8컷 만화 견본" panels={comicPanels} />
+    </Specimen>
+    {
+      latest && older && (
+        <Specimen name="PrevNext" file="composite/PrevNext.astro">
+          <PrevNext prev={{ slug: older.slug, title: older.data.title }} next={{ slug: latest.slug, title: latest.data.title }} />
+        </Specimen>
+      )
+    }
+    <Specimen layout="row" name="Character" file="composite/Character.astro" note="캐릭터 그림이 없으면 빈 자리를 보여 준다.">
+      <Character alt="캐릭터 견본" />
+    </Specimen>
+    <Specimen layout="row" name="ContactLinks" file="composite/ContactLinks.astro" note="값이 빈 링크는 숨긴다.">
+      <ContactLinks />
+    </Specimen>
+    <Specimen name="Giscus" file="composite/Giscus.astro" note="댓글. 설정값(repoId, categoryId)이 비어 있으면 그리지 않는다. 글 페이지 맨 아래에 나온다." />
+  </SgSection>
+
+  <SgSection id="sg-sections" layer="4. Sections" title="Sections">
+    <Specimen name="Prose" file="sections/Prose.astro" note="글 본문 Markdown의 글자 모양">
+      <Prose>
+        <h2>본문 제목</h2>
+        <p>
+          본문은 한국어로 쓴다. <a href="/posts/">글 목록</a> 같은 링크, <strong>굵게</strong>, 본문 속 <code>var(--space-4)</code> 코드가
+          섞인다.
+        </p>
+        <blockquote><p>인용은 왼쪽 줄로 구분한다.</p></blockquote>
+        <ul>
+          <li>목록 하나</li>
+          <li>목록 둘</li>
+        </ul>
+        <Code code={codeSample} lang="ts" theme="css-variables" />
+        <table>
+          <thead><tr><th>역할</th><th>토큰</th></tr></thead>
+          <tbody><tr><td>바탕</td><td><code>--color-bg</code></td></tr></tbody>
+        </table>
+      </Prose>
+    </Specimen>
+    <Specimen name="ArticleCode" file="sections/ArticleCode.astro" note="글 머리말에 repo가 있으면 본문 앞(start)과 끝(end)에 코드 카드를 둔다.">
+      <ArticleCode repo={`${SITE.repo}/src/styles`} position="start" />
+    </Specimen>
+    <RecentPosts posts={posts} limit={2} />
+    <ExperienceSection jobs={EXPERIENCE} variant="summary" />
+    <ProjectsSection projects={featured} />
+    <Specimen name="TagCloud" file="sections/TagCloud.astro">
+      <TagCloud counts={tagCounts(posts)} />
+    </Specimen>
+    <Specimen name="Other sections" note="제목(h1)이 들어 있거나 화면 전체를 차지하는 섹션은 실제 페이지에서 본다.">
+      <ul>
+        {
+          pageSections.map((s) => (
+            <li>
+              <a href={s.href}>{s.name}</a> · {s.where}
+            </li>
+          ))
+        }
+      </ul>
+    </Specimen>
+  </SgSection>
+</PageLayout>

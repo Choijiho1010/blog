@@ -1,0 +1,40 @@
+---
+/** 스타일가이드 전용: 층 하나(토큰, 기본 부품 …)를 묶는 섹션 */
+import SectionHead from '~/components/base/SectionHead.astro';
+
+interface Props {
+  id: string;
+  title: string;
+  layer: string;
+  intro?: string;
+}
+const { id, title, layer, intro } = Astro.props;
+---
+
+<section class="section sg-section" aria-labelledby={id}>
+  <p class="sg-section__layer" lang="en">{layer}</p>
+  <SectionHead id={id} title={title} />
+  {intro && <p class="sg-section__intro">{intro}</p>}
+  <div class="sg-section__body"><slot /></div>
+</section>
+
+<style>
+  .sg-section__layer {
+    margin: 0 0 var(--space-1);
+    font-size: var(--text-xs);
+    font-weight: var(--weight-bold);
+    color: var(--color-text-muted);
+    letter-spacing: var(--tracking-normal);
+  }
+
+  .sg-section__intro {
+    margin: calc(var(--space-2) * -1) 0 var(--space-6);
+    color: var(--color-text-muted);
+  }
+
+  .sg-section__body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-6);
+  }
+</style>

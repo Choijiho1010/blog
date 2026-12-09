@@ -1,0 +1,129 @@
+---
+/** 조합 부품: 8컷 만화(가로로 넘겨 보는 목록) */
+interface Props {
+  title: string;
+  panels: { src: string; alt: string }[];
+  eager?: boolean;
+}
+const { title, panels, eager = false } = Astro.props;
+---
+
+<figure class="comic" data-comic>
+  <ol class="comic__track" aria-label={title} tabindex="0">
+    {
+      panels.map((panel, i) => (
+        <li>
+          <img
+            src={panel.src}
+            alt={`${i + 1}컷: ${panel.alt}`}
+            width="1080"
+            height="1080"
+            loading={eager && i < 2 ? 'eager' : 'lazy'}
+            fetchpriority={eager && i === 0 ? 'high' : undefined}
+            decoding="async"
+          />
+        </li>
+      ))
+    }
+  </ol>
+  <figcaption>
+    <span><span lang="en">Comic</span> · {title}</span>
+    <span class="comic__controls" hidden>
+      <button type="button" data-dir="-1" lang="en"><span aria-hidden="true">←</span><span class="visually-hidden">Previous panel</span></button>
+      <button type="button" data-dir="1" lang="en"><span aria-hidden="true">→</span><span class="visually-hidden">Next panel</span></button>
+    </span>
+  </figcaption>
+</figure>
+
+<script>
+  for (const comic of document.querySelectorAll<HTMLElement>('[data-comic]')) {
+    const track = comic.querySelector<HTMLElement>('.comic__track');
+    const controls = comic.querySelector<HTMLElement>('.comic__controls');
+    if (!track || !controls) continue;
+    controls.hidden = false;
+    controls.addEventListener('click', (event) => {
+      const button = (event.target as Element).closest<HTMLButtonElement>('button[data-dir]');
+      if (!button) return;
+      const panel = track.querySelector('li');
+      const step = panel ? panel.getBoundingClientRect().width : track.clientWidth;
+      const smooth = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+      track.scrollBy({ left: Number(button.dataset.dir) * step, behavior: smooth ? 'smooth' : 'auto' });
+    });
+  }
+</script>
+
+<style>
+  .comic {
+    margin: 0;
+  }
+
+  .comic__track {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: calc((100% - var(--space-3)) / 2);
+    gap: var(--space-3);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    overscroll-behavior-x: contain;
+    scrollbar-width: thin;
+  }
+
+  .comic__track li {
+    scroll-snap-align: start;
+  }
+
+  .comic__track img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 1;
+    object-fit: cover;
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+  }
+
+  figcaption {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    margin-top: var(--space-2);
+    font-size: var(--text-xs);
+    color: var(--color-text-muted);
+  }
+
+  .comic__controls {
+    display: inline-flex;
+    gap: var(--space-2);
+  }
+
+  .comic__controls[hidden] {
+    display: none;
+  }
+
+  button {
+    min-width: var(--size-tap);
+    min-height: var(--size-tap);
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-pill);
+    background: var(--color-surface);
+    color: var(--color-text);
+    font-family: var(--font-sans);
+    font-size: var(--text-md);
+    box-shadow: var(--shadow-ring);
+    cursor: pointer;
+  }
+
+  button:hover {
+    color: var(--color-link);
+  }
+
+  @media (max-width: 639px) {
+    .comic__track {
+      grid-auto-columns: 85%;
+    }
+  }
+</style>

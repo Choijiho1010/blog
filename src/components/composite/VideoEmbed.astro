@@ -1,0 +1,117 @@
+---
+/** 조합 부품: 유튜브 영상(썸네일을 누르면 재생) */
+interface Props {
+  youtubeId: string;
+  title: string;
+  format: 'shorts' | 'longform';
+  eager?: boolean;
+}
+const { youtubeId, title, format, eager = false } = Astro.props;
+const id = encodeURIComponent(youtubeId);
+const watchUrl = format === 'shorts' ? `https://www.youtube.com/shorts/${id}` : `https://www.youtube.com/watch?v=${id}`;
+const thumb = `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
+---
+
+<figure class:list={['video', `video--${format}`]}>
+  <a class="video__frame" href={watchUrl} data-video-id={id} data-video-title={title}>
+    <img
+      src={thumb}
+      alt=""
+      width="480"
+      height="360"
+      loading={eager ? 'eager' : 'lazy'}
+      fetchpriority={eager ? 'high' : undefined}
+      decoding="async"
+      referrerpolicy="no-referrer"
+    />
+    <span class="video__play" aria-hidden="true"></span>
+    <span class="visually-hidden"><span lang="en">Play</span>: {title}</span>
+  </a>
+  <figcaption><span lang="en">{format === 'shorts' ? 'Shorts' : 'Video'}</span> · {title}</figcaption>
+</figure>
+
+<script>
+  document.addEventListener('click', (event) => {
+    const target = event.target;
+    if (!(target instanceof Element)) return;
+    const link = target.closest<HTMLAnchorElement>('a[data-video-id]');
+    if (!link || event.metaKey || event.ctrlKey || event.shiftKey) return;
+    event.preventDefault();
+    const iframe = document.createElement('iframe');
+    iframe.src = `https://www.youtube-nocookie.com/embed/${link.dataset.videoId}?autoplay=1&playsinline=1`;
+    iframe.title = link.dataset.videoTitle ?? 'YouTube video';
+    iframe.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';
+    iframe.allowFullscreen = true;
+    iframe.className = 'video__player';
+    link.replaceWith(iframe);
+  });
+</script>
+
+<style>
+  .video {
+    margin: 0;
+  }
+
+  .video--shorts {
+    max-width: var(--size-short-max);
+    margin-inline: auto;
+  }
+
+  .video__frame,
+  .video :global(.video__player) {
+    position: relative;
+    display: block;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    border: 0;
+    border-radius: var(--radius-lg);
+    background: var(--color-code-bg);
+  }
+
+  .video--shorts .video__frame,
+  .video--shorts :global(.video__player) {
+    aspect-ratio: 9 / 16;
+  }
+
+  .video__frame img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .video__play {
+    position: absolute;
+    inset: 0;
+    margin: auto;
+    width: var(--size-play);
+    height: var(--size-play);
+    border-radius: var(--radius-round);
+    background: var(--color-overlay);
+    transition: transform var(--duration-fast) var(--ease-out);
+  }
+
+  .video__play::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    margin: auto;
+    width: 20px;
+    height: 24px;
+    transform: translateX(10%);
+    background: var(--color-white);
+    clip-path: polygon(0 0, 100% 50%, 0 100%);
+  }
+
+  .video__frame:hover .video__play {
+    transform: scale(1.06);
+  }
+
+  figcaption {
+    margin-top: var(--space-2);
+    font-size: var(--text-xs);
+    color: var(--color-text-muted);
+    text-align: center;
+  }
+</style>

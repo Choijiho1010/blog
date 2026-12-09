@@ -1,0 +1,16 @@
+---
+/** 글 목록 */
+import SectionHead from '~/components/base/SectionHead.astro';
+import CategoryChips from '~/components/composite/CategoryChips.astro';
+import PostList from '~/components/sections/PostList.astro';
+import PageLayout from '~/layouts/PageLayout.astro';
+import { getPosts } from '~/lib/posts';
+
+const posts = await getPosts();
+---
+
+<PageLayout title="Posts" description="모든 글">
+  <SectionHead title="Posts" level={1} />
+  <CategoryChips current="all" />
+  <PostList posts={posts} groupByYear />
+</PageLayout>

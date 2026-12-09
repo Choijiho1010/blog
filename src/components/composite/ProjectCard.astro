@@ -1,0 +1,85 @@
+---
+/** 조합 부품: 프로젝트 카드 */
+import type { Project } from '~/data/projects';
+
+interface Props {
+  project: Project;
+  headingLevel?: 2 | 3;
+}
+const { project, headingLevel = 3 } = Astro.props;
+const Heading = headingLevel === 2 ? 'h2' : 'h3';
+---
+
+<article class="project">
+  <div class:list={['project__thumb', `project__thumb--${project.tone}`]} aria-hidden="true">
+    <b>{project.mark}</b>
+  </div>
+  <Heading class="project__title"><a href={project.href}>{project.name}</a></Heading>
+  <p>{project.description}</p>
+</article>
+
+<style>
+  .project {
+    position: relative;
+    padding: var(--space-6);
+    border-radius: var(--radius-lg);
+    background: var(--color-surface);
+  }
+
+  .project__thumb {
+    display: flex;
+    align-items: flex-end;
+    height: var(--size-thumb);
+    padding: var(--space-4);
+    margin-bottom: var(--space-4);
+    border-radius: var(--radius-md);
+  }
+
+  .project__thumb b {
+    font-size: var(--text-2xl);
+    font-weight: var(--weight-black);
+    letter-spacing: var(--tracking-tighter);
+  }
+
+  .project__thumb--solid {
+    background: var(--color-accent-solid);
+    color: var(--color-on-accent);
+  }
+
+  .project__thumb--mid {
+    background: var(--color-accent-mid);
+    color: var(--color-text);
+  }
+
+  .project__title {
+    margin: 0 0 var(--space-1);
+    font-size: var(--text-lg);
+    font-weight: var(--weight-bold);
+    letter-spacing: var(--tracking-snug);
+  }
+
+  .project__title a::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: var(--radius-lg);
+  }
+
+  .project__title a:focus-visible {
+    outline: none;
+  }
+
+  .project__title a:focus-visible::after {
+    outline: var(--size-focus-ring) solid var(--color-focus);
+  }
+
+  .project:hover .project__title {
+    color: var(--color-link);
+  }
+
+  p {
+    margin: 0;
+    font-size: var(--text-sm);
+    color: var(--color-text-muted);
+  }
+</style>

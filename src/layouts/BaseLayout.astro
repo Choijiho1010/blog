@@ -1,0 +1,96 @@
+---
+/** 바탕 레이아웃: <head>와 공통 스타일 */
+import { ANALYTICS, IS_PREVIEW, OG_IMAGE, SITE } from '~/config/site';
+import { isoDateTime } from '~/lib/format';
+import { ldJson } from '~/lib/seo';
+import '@fontsource-variable/noto-sans-kr';
+import '@fontsource-variable/jetbrains-mono';
+import '~/styles/tokens.css';
+import '~/styles/global.css';
+
+interface Props {
+  title?: string;
+  description?: string;
+  noindex?: boolean;
+  type?: 'website' | 'article';
+  publishedTime?: Date;
+  modifiedTime?: Date;
+  image?: { src: string; alt: string; width: number; height: number };
+  jsonLd?: Record<string, unknown> | Record<string, unknown>[];
+}
+const {
+  title,
+  description = SITE.description,
+  noindex = false,
+  type = 'website',
+  publishedTime,
+  modifiedTime,
+  image = OG_IMAGE,
+  jsonLd,
+} = Astro.props;
+const fullTitle = title ? `${title} · ${SITE.title}` : `${SITE.title} · ${SITE.tagline}`;
+const canonical = new URL(Astro.url.pathname, Astro.site);
+const robots = noindex || IS_PREVIEW ? 'noindex, nofollow' : undefined;
+const imageUrl = new URL(image.src, Astro.site);
+---
+
+<!doctype html>
+<html lang={SITE.lang}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    {robots && <meta name="robots" content={robots} />}
+    <meta name="color-scheme" content="light dark" />
+    <script is:inline>
+      (() => {
+        const root = document.documentElement;
+        root.dataset.js = '';
+        try {
+          const mode = localStorage.getItem('mode');
+          if (mode === 'light' || mode === 'dark') root.dataset.mode = mode;
+        } catch {}
+      })();
+    </script>
+    <meta name="theme-color" content="#F5F5EB" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#171A12" media="(prefers-color-scheme: dark)" />
+    <meta name="generator" content={Astro.generator} />
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="alternate" type="application/rss+xml" title={SITE.title} href={new URL('/rss.xml', Astro.site)} />
+    <link rel="sitemap" href="/sitemap-index.xml" />
+
+    <meta property="og:type" content={type} />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:site_name" content={SITE.title} />
+    <meta property="og:locale" content={SITE.locale} />
+    <meta property="og:image" content={imageUrl} />
+    <meta property="og:image:width" content={String(image.width)} />
+    <meta property="og:image:height" content={String(image.height)} />
+    <meta property="og:image:alt" content={image.alt} />
+    {publishedTime && <meta property="article:published_time" content={isoDateTime(publishedTime)} />}
+    {publishedTime && <meta property="article:modified_time" content={isoDateTime(modifiedTime ?? publishedTime)} />}
+    <meta name="twitter:card" content="summary_large_image" />
+    {jsonLd && <script type="application/ld+json" set:html={ldJson(jsonLd)} />}
+
+    {
+      ANALYTICS.cloudflareToken && !IS_PREVIEW && (
+        <script
+          is:inline
+          defer
+          src="https://static.cloudflareinsights.com/beacon.min.js"
+          data-cf-beacon={JSON.stringify({ token: ANALYTICS.cloudflareToken })}
+        />
+      )
+    }
+  </head>
+  <body>
+    <a class="skip-link" href="#main" lang="en">Skip to content</a>
+    <slot />
+  </body>
+</html>

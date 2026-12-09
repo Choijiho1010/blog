@@ -1,0 +1,62 @@
+---
+/** 섹션: About 첫 화면 — 이름, 역할, 캐릭터, 소개, 연락처 */
+import Character from '~/components/composite/Character.astro';
+import ContactLinks from '~/components/composite/ContactLinks.astro';
+import { SITE } from '~/config/site';
+import { PROFILE } from '~/data/profile';
+---
+
+<section class="section about-hero">
+  <div class="about-hero__top">
+    <div>
+      <h1>{SITE.name}</h1>
+      <p class="about-hero__role">{PROFILE.role}</p>
+    </div>
+    <Character src={PROFILE.character || undefined} alt={PROFILE.characterAlt} />
+  </div>
+  <div class="about-hero__lead">
+    {PROFILE.aboutIntro.map((p) => <p>{p}</p>)}
+  </div>
+  <ContactLinks />
+</section>
+
+<style>
+  .about-hero__top {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+    gap: var(--space-8);
+    margin-bottom: var(--space-8);
+  }
+
+  h1 {
+    margin: 0 0 var(--space-2);
+    font-size: var(--text-4xl);
+    font-weight: var(--weight-black);
+    letter-spacing: var(--tracking-tighter);
+    line-height: var(--leading-tight);
+  }
+
+  .about-hero__role {
+    margin: 0;
+    font-size: var(--text-lg);
+    font-weight: var(--weight-bold);
+    color: var(--color-link);
+  }
+
+  .about-hero__lead {
+    margin-bottom: var(--space-6);
+  }
+
+  .about-hero__lead p {
+    margin: 0 0 var(--space-4);
+    font-size: var(--text-lg);
+    line-height: var(--leading-body);
+  }
+
+  @media (max-width: 639px) {
+    .about-hero__top {
+      gap: var(--space-4);
+    }
+  }
+</style>

@@ -1,0 +1,19 @@
+---
+/** 섹션: 최근 글 (홈) */
+import SectionHead from '~/components/base/SectionHead.astro';
+import CategoryChips from '~/components/composite/CategoryChips.astro';
+import PostList from '~/components/sections/PostList.astro';
+import type { Post } from '~/lib/posts';
+
+interface Props {
+  posts: Post[];
+  limit?: number;
+}
+const { posts, limit = 5 } = Astro.props;
+---
+
+<section class="section" aria-labelledby="recent-title">
+  <SectionHead id="recent-title" title="Recent" href="/posts/" linkContext="posts" />
+  <CategoryChips current="all" />
+  <PostList posts={posts.slice(0, limit)} />
+</section>

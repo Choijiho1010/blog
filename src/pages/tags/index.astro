@@ -1,0 +1,14 @@
+---
+/** 태그 모음 */
+import SectionHead from '~/components/base/SectionHead.astro';
+import PageLayout from '~/layouts/PageLayout.astro';
+import TagCloud from '~/components/sections/TagCloud.astro';
+import { getPosts, tagCounts } from '~/lib/posts';
+
+const counts = tagCounts(await getPosts());
+---
+
+<PageLayout title="Tags" description="주제별 글 모음">
+  <SectionHead title="Tags" level={1} />
+  <TagCloud counts={counts} />
+</PageLayout>

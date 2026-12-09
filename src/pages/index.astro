@@ -1,0 +1,23 @@
+---
+/** 홈 */
+import ExperienceSection from '~/components/sections/ExperienceSection.astro';
+import HomeIntro from '~/components/sections/HomeIntro.astro';
+import NowSection from '~/components/sections/NowSection.astro';
+import ProjectsSection from '~/components/sections/ProjectsSection.astro';
+import RecentPosts from '~/components/sections/RecentPosts.astro';
+import { EXPERIENCE } from '~/data/experience';
+import { PROJECTS } from '~/data/projects';
+import HomeLayout from '~/layouts/HomeLayout.astro';
+import { getPosts } from '~/lib/posts';
+
+const posts = await getPosts();
+const featured = PROJECTS.filter((p) => p.featured).slice(0, 2);
+---
+
+<HomeLayout>
+  <HomeIntro />
+  <NowSection />
+  <RecentPosts posts={posts} />
+  <ProjectsSection projects={featured} />
+  <ExperienceSection jobs={EXPERIENCE} variant="summary" />
+</HomeLayout>

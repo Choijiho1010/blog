@@ -1,0 +1,24 @@
+---
+/** 섹션: 글 앞뒤의 코드 저장소 카드 */
+import CodeCard from '~/components/composite/CodeCard.astro';
+
+interface Props {
+  repo: string;
+  position: 'start' | 'end';
+}
+const { repo, position } = Astro.props;
+---
+
+<div class:list={['article-code', `article-code--${position}`]}>
+  <CodeCard repo={repo} />
+</div>
+
+<style>
+  .article-code--start {
+    margin-bottom: var(--space-8);
+  }
+
+  .article-code--end {
+    margin-top: var(--space-10);
+  }
+</style>

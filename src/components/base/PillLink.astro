@@ -1,0 +1,42 @@
+---
+/** 기본 부품: 알약 모양 링크 */
+interface Props {
+  href: string;
+  label: string;
+  variant?: 'default' | 'primary';
+  me?: boolean;
+  lang?: string;
+}
+const { href, label, variant = 'default', me = false, lang = 'en' } = Astro.props;
+---
+
+<a class:list={['pill', `pill--${variant}`]} href={href} rel={me ? 'me' : undefined} lang={lang}>{label}</a>
+
+<style>
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--size-tap);
+    padding: var(--space-2-5) var(--space-4);
+    border-radius: var(--radius-pill);
+    font-size: var(--text-sm);
+    font-weight: var(--weight-bold);
+    background: var(--color-surface);
+    box-shadow: var(--shadow-ring);
+  }
+
+  .pill:hover {
+    color: var(--color-link);
+  }
+
+  .pill--primary {
+    background: var(--color-accent-solid);
+    color: var(--color-on-accent);
+    box-shadow: none;
+  }
+
+  .pill--primary:hover {
+    color: var(--color-on-accent);
+    opacity: 0.9;
+  }
+</style>

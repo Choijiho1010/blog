@@ -1,0 +1,71 @@
+---
+/** 조합 부품: Now 상자 */
+import { formatDate, isoDate } from '~/lib/format';
+
+interface Props {
+  id?: string;
+  items: readonly string[];
+  updated: string;
+}
+const { items, updated, id = 'now-title' } = Astro.props;
+const date = new Date(`${updated}T00:00:00+09:00`);
+---
+
+<section class="now" aria-labelledby={id}>
+  <h2 id={id} lang="en">Now</h2>
+  <ul>
+    {items.map((item) => <li>{item}</li>)}
+  </ul>
+  <p class="now__updated"><span lang="en">Updated</span> <time datetime={isoDate(date)}>{formatDate(date)}</time></p>
+</section>
+
+<style>
+  .now {
+    padding: var(--space-6) var(--space-8);
+    border-radius: var(--radius-lg);
+    background: var(--color-accent-solid);
+    color: var(--color-on-accent);
+  }
+
+  h2 {
+    margin: 0 0 var(--space-2);
+    font-size: var(--text-sm);
+    font-weight: var(--weight-bold);
+    opacity: 0.85;
+  }
+
+  ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  li {
+    position: relative;
+    padding-left: var(--space-5);
+    font-size: var(--text-sm);
+  }
+
+  li::before {
+    content: '';
+    position: absolute;
+    left: var(--space-0-5);
+    top: 0.75em;
+    width: var(--size-dot);
+    height: var(--size-dot);
+    border-radius: var(--radius-round);
+    background: var(--color-accent-mid);
+  }
+
+  .now__updated {
+    margin: var(--space-3) 0 0;
+    font-size: var(--text-xs);
+    opacity: 0.85;
+  }
+
+  @media (max-width: 639px) {
+    .now {
+      padding: var(--space-5);
+    }
+  }
+</style>

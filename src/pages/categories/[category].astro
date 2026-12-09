@@ -1,0 +1,22 @@
+---
+/** 카테고리별 글 */
+import type { GetStaticPaths } from 'astro';
+import SectionHead from '~/components/base/SectionHead.astro';
+import CategoryChips from '~/components/composite/CategoryChips.astro';
+import PostList from '~/components/sections/PostList.astro';
+import { CATEGORIES } from '~/data/categories';
+import PageLayout from '~/layouts/PageLayout.astro';
+import { getPosts, postsInCategory } from '~/lib/posts';
+
+export const getStaticPaths = (() =>
+  CATEGORIES.map((category) => ({ params: { category: category.id }, props: { category } }))) satisfies GetStaticPaths;
+
+const { category } = Astro.props;
+const posts = postsInCategory(await getPosts(), category.id);
+---
+
+<PageLayout title={category.label} description={category.description}>
+  <SectionHead title={category.label} level={1} />
+  <CategoryChips current={category.id} />
+  <PostList posts={posts} groupByYear />
+</PageLayout>

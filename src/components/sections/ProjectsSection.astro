@@ -1,0 +1,33 @@
+---
+/** 섹션: 대표 프로젝트 2개 */
+import SectionHead from '~/components/base/SectionHead.astro';
+import ProjectCard from '~/components/composite/ProjectCard.astro';
+import type { Project } from '~/data/projects';
+
+interface Props {
+  projects: Project[];
+  showAllLink?: boolean;
+}
+const { projects, showAllLink = true } = Astro.props;
+---
+
+<section class="section" aria-labelledby="projects-title">
+  <SectionHead id="projects-title" title="Projects" href={showAllLink ? '/projects/' : undefined} />
+  <div class="project-grid">
+    {projects.map((project) => <ProjectCard project={project} />)}
+  </div>
+</section>
+
+<style>
+  .project-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-3);
+  }
+
+  @media (max-width: 639px) {
+    .project-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>

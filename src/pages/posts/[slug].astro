@@ -1,0 +1,69 @@
+---
+/** 글 하나 */
+import type { GetStaticPaths } from 'astro';
+import { render } from 'astro:content';
+import Giscus from '~/components/composite/Giscus.astro';
+import PrevNext from '~/components/composite/PrevNext.astro';
+import ArticleCode from '~/components/sections/ArticleCode.astro';
+import ArticleHeader from '~/components/sections/ArticleHeader.astro';
+import HookMedia from '~/components/sections/HookMedia.astro';
+import Prose from '~/components/sections/Prose.astro';
+import PageLayout from '~/layouts/PageLayout.astro';
+import { readingMinutes } from '~/lib/format';
+import { getPosts } from '~/lib/posts';
+import { blogPostingLd } from '~/lib/seo';
+
+export const getStaticPaths = (async () => {
+  const posts = await getPosts();
+  return posts.map((post, i) => {
+    const older = posts[i + 1];
+    const newer = posts[i - 1];
+    return {
+      params: { slug: post.slug },
+      props: {
+        post,
+        prev: older && { slug: older.slug, title: older.data.title },
+        next: newer && { slug: newer.slug, title: newer.data.title },
+      },
+    };
+  });
+}) satisfies GetStaticPaths;
+
+const { post, prev, next } = Astro.props;
+const { Content } = await render(post.entry);
+const { data } = post;
+const minutes = readingMinutes(post.entry.body ?? '');
+const site = Astro.site ?? new URL('https://example.com');
+const jsonLd = blogPostingLd({ ...data, canonical: new URL(Astro.url.pathname, site) }, site);
+---
+
+<PageLayout
+  title={data.title}
+  description={data.description}
+  width="article"
+  type="article"
+  publishedTime={data.date}
+  modifiedTime={data.updated}
+  jsonLd={jsonLd}
+>
+  <article class="section">
+    <ArticleHeader
+      title={data.title}
+      date={data.date}
+      updated={data.updated}
+      category={data.category}
+      tags={data.tags}
+      minutes={minutes}
+      isDraft={post.isDraft}
+    />
+    {data.hook && <HookMedia hook={data.hook} />}
+    {data.repo && <ArticleCode repo={data.repo} position="start" />}
+    <Prose><Content /></Prose>
+    {data.repo && <ArticleCode repo={data.repo} position="end" />}
+  </article>
+  <div class="section">
+    <PrevNext prev={prev} next={next} />
+    <Giscus />
+  </div>
+</PageLayout>
+

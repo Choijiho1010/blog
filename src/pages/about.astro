@@ -1,0 +1,27 @@
+---
+/** About */
+import AboutHero from '~/components/sections/AboutHero.astro';
+import ExperienceSection from '~/components/sections/ExperienceSection.astro';
+import HowIWrite from '~/components/sections/HowIWrite.astro';
+import OutsideWork from '~/components/sections/OutsideWork.astro';
+import ProjectsSection from '~/components/sections/ProjectsSection.astro';
+import RowsSection from '~/components/sections/RowsSection.astro';
+import { ACTIVITIES, EDUCATION } from '~/data/activities';
+import { EXPERIENCE } from '~/data/experience';
+import { PROJECTS } from '~/data/projects';
+import PageLayout from '~/layouts/PageLayout.astro';
+import { profilePageLd } from '~/lib/seo';
+
+const featured = PROJECTS.filter((p) => p.featured).slice(0, 2);
+const site = Astro.site ?? new URL('https://example.com');
+---
+
+<PageLayout title="About" description="저를 소개합니다" width="article" jsonLd={profilePageLd(site)}>
+  <AboutHero />
+  <ExperienceSection jobs={EXPERIENCE} variant="full" />
+  <ProjectsSection projects={featured} />
+  <RowsSection id="activities-title" title="Activities" rows={ACTIVITIES} />
+  <RowsSection id="education-title" title="Education" rows={EDUCATION} />
+  <OutsideWork />
+  <HowIWrite />
+</PageLayout>

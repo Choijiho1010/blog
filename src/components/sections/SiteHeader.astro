@@ -1,0 +1,128 @@
+---
+/** 섹션: 상단 바 */
+import ThemeToggle from '~/components/base/ThemeToggle.astro';
+import { NAV, SITE } from '~/config/site';
+
+interface Props {
+  compactOnly?: boolean;
+}
+const { compactOnly = false } = Astro.props;
+const path = Astro.url.pathname;
+const isCurrent = (href: string) =>
+  href === '/posts/' ? /^\/(posts|categories|tags)\//.test(path) : path.startsWith(href);
+---
+
+<header class:list={['site-header', { 'site-header--compact-only': compactOnly }]}>
+  <div class="site-header__inner">
+    <a class="site-header__logo" href="/">{SITE.name}</a>
+    <div class="site-header__end">
+      {
+        compactOnly && (
+          <Fragment set:html="<!-- [html-validate-disable-next unique-landmark: 홈에서는 1023px 이하에서만 보이고, 그때 왼쪽 칸 메뉴는 숨는다] -->" />
+        )
+      }
+      <nav aria-label="Main" lang="en">
+        <ul>
+          {
+            NAV.map((item) => (
+              <li>
+                <a href={item.href} aria-current={isCurrent(item.href) ? 'page' : undefined}>
+                  {item.label}
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+      </nav>
+      <ThemeToggle />
+    </div>
+  </div>
+</header>
+
+<style>
+  .site-header {
+    position: sticky;
+    top: 0;
+    z-index: var(--z-sticky);
+    background: var(--color-bar-bg);
+    backdrop-filter: blur(var(--blur-bar));
+    -webkit-backdrop-filter: blur(var(--blur-bar));
+    border-bottom: var(--size-hairline) solid var(--color-line);
+  }
+
+  .site-header__inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-4);
+    max-width: var(--size-wide);
+    margin: 0 auto;
+    padding: var(--space-2) var(--space-10);
+  }
+
+  .site-header__logo {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--size-tap);
+    font-size: var(--text-xl);
+    font-weight: var(--weight-black);
+    letter-spacing: var(--tracking-tight);
+  }
+
+  .site-header__end {
+    display: flex;
+    align-items: center;
+  }
+
+  ul {
+    display: flex;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  nav a {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--size-tap);
+    padding: var(--space-2-5) var(--space-3);
+    font-size: var(--text-sm);
+    font-weight: var(--weight-bold);
+  }
+
+  nav a:hover {
+    color: var(--color-link);
+  }
+
+  nav a[aria-current='page'] {
+    color: var(--color-link);
+  }
+
+  @media (min-width: 1024px) {
+    .site-header--compact-only {
+      display: none;
+    }
+  }
+
+  @media (max-width: 1023px) {
+    .site-header__inner {
+      padding-inline: var(--space-6);
+    }
+  }
+
+  @media (max-width: 639px) {
+    .site-header__inner {
+      padding-inline: var(--space-4);
+      gap: var(--space-2);
+    }
+
+    .site-header__logo {
+      font-size: var(--text-lg);
+    }
+
+    nav a {
+      padding-inline: var(--space-2);
+      font-size: var(--text-xs);
+    }
+  }
+</style>
