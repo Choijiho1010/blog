@@ -4,21 +4,40 @@ interface Props {
   title: string;
   panels: { src: string; alt: string }[];
   eager?: boolean;
+  bleed?: boolean;
+  transitionName?: string;
 }
-const { title, panels, eager = false } = Astro.props;
+const { title, panels, eager = false, bleed = false, transitionName } = Astro.props;
 ---
 
-<figure class="comic" data-comic>
-  <ol class="comic__track" aria-label={title} tabindex="0">
+<figure class:list={['comic', { 'comic--bleed': bleed }]} data-comic>
+  <figcaption>
+    <span class="comic__label">
+      <slot name="label"><span><span lang="en">Comic</span> · {title}</span></slot>
+    </span>
+    <span class="comic__tools" hidden>
+      <span class="comic__dots" aria-hidden="true">{panels.map(() => <i />)}</span>
+      <span class="comic__buttons">
+        <button type="button" data-dir="-1" lang="en"><span aria-hidden="true">←</span><span class="visually-hidden">Previous panel</span></button>
+        <button type="button" data-dir="1" lang="en"><span aria-hidden="true">→</span><span class="visually-hidden">Next panel</span></button>
+      </span>
+    </span>
+  </figcaption>
+  <ol
+    class="comic__track"
+    aria-label={title}
+    tabindex="0"
+    style={transitionName ? `view-transition-name: ${transitionName}` : undefined}
+  >
     {
       panels.map((panel, i) => (
-        <li>
+        <li style={`--i: ${i}`}>
           <img
             src={panel.src}
             alt={`${i + 1}컷: ${panel.alt}`}
             width="1080"
             height="1080"
-            loading={eager && i < 2 ? 'eager' : 'lazy'}
+            loading={eager && i < 4 ? 'eager' : 'lazy'}
             fetchpriority={eager && i === 0 ? 'high' : undefined}
             decoding="async"
           />
@@ -26,26 +45,33 @@ const { title, panels, eager = false } = Astro.props;
       ))
     }
   </ol>
-  <figcaption>
-    <span><span lang="en">Comic</span> · {title}</span>
-    <span class="comic__controls" hidden>
-      <button type="button" data-dir="-1" lang="en"><span aria-hidden="true">←</span><span class="visually-hidden">Previous panel</span></button>
-      <button type="button" data-dir="1" lang="en"><span aria-hidden="true">→</span><span class="visually-hidden">Next panel</span></button>
-    </span>
-  </figcaption>
 </figure>
 
 <script>
   for (const comic of document.querySelectorAll<HTMLElement>('[data-comic]')) {
     const track = comic.querySelector<HTMLElement>('.comic__track');
-    const controls = comic.querySelector<HTMLElement>('.comic__controls');
-    if (!track || !controls) continue;
-    controls.hidden = false;
-    controls.addEventListener('click', (event) => {
+    const tools = comic.querySelector<HTMLElement>('.comic__tools');
+    if (!track || !tools) continue;
+    tools.hidden = false;
+    const panels = [...track.children];
+    const dots = [...comic.querySelectorAll<HTMLElement>('.comic__dots i')];
+    const watcher = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          dots[panels.indexOf(entry.target)]?.toggleAttribute('data-on', entry.isIntersecting);
+        }
+      },
+      { root: track, threshold: 0.6 },
+    );
+    for (const panel of panels) watcher.observe(panel);
+    tools.addEventListener('click', (event) => {
       const button = (event.target as Element).closest<HTMLButtonElement>('button[data-dir]');
       if (!button) return;
-      const panel = track.querySelector('li');
-      const step = panel ? panel.getBoundingClientRect().width : track.clientWidth;
+      const [first, second] = panels;
+      const step =
+        first && second
+          ? second.getBoundingClientRect().left - first.getBoundingClientRect().left
+          : track.clientWidth;
       const smooth = !matchMedia('(prefers-reduced-motion: reduce)').matches;
       track.scrollBy({ left: Number(button.dataset.dir) * step, behavior: smooth ? 'smooth' : 'auto' });
     });
@@ -57,73 +83,161 @@ const { title, panels, eager = false } = Astro.props;
     margin: 0;
   }
 
-  .comic__track {
-    display: grid;
-    grid-auto-flow: column;
-    grid-auto-columns: calc((100% - var(--space-3)) / 2);
-    gap: var(--space-3);
-    margin: 0;
-    padding: 0;
-    list-style: none;
-    overflow-x: auto;
-    scroll-snap-type: x mandatory;
-    overscroll-behavior-x: contain;
-    scrollbar-width: thin;
-  }
-
-  .comic__track li {
-    scroll-snap-align: start;
-  }
-
-  .comic__track img {
-    display: block;
-    width: 100%;
-    aspect-ratio: 1;
-    object-fit: cover;
-    border-radius: var(--radius-md);
-    background: var(--color-surface);
-  }
-
   figcaption {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: var(--space-3);
-    margin-top: var(--space-2);
+    min-height: var(--size-tap);
+    margin-bottom: var(--space-2);
     font-size: var(--text-xs);
     color: var(--color-text-muted);
   }
 
-  .comic__controls {
-    display: inline-flex;
-    gap: var(--space-2);
+  .comic__label {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    min-width: 0;
   }
 
-  .comic__controls[hidden] {
+  .comic__tools {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: var(--space-4);
+  }
+
+  .comic__tools[hidden] {
     display: none;
+  }
+
+  .comic__dots {
+    display: flex;
+    gap: var(--space-1-5);
+  }
+
+  .comic__dots i {
+    width: var(--space-2-5);
+    height: var(--space-2-5);
+    border: var(--size-ink) solid var(--color-text);
+    border-radius: var(--radius-round);
+    transition: background-color var(--duration-fast) var(--ease-out);
+  }
+
+  .comic__dots i[data-on] {
+    background: var(--color-spot);
+  }
+
+  .comic__buttons {
+    display: flex;
+    gap: var(--space-2);
   }
 
   button {
     min-width: var(--size-tap);
     min-height: var(--size-tap);
     padding: 0;
-    border: 0;
+    border: var(--size-ink) solid var(--color-text);
     border-radius: var(--radius-pill);
-    background: var(--color-surface);
+    background: transparent;
     color: var(--color-text);
     font-family: var(--font-sans);
     font-size: var(--text-md);
-    box-shadow: var(--shadow-ring);
     cursor: pointer;
+    transition:
+      background-color var(--duration-fast) var(--ease-out),
+      color var(--duration-fast) var(--ease-out);
   }
 
   button:hover {
-    color: var(--color-link);
+    background: var(--color-text);
+    color: var(--color-bg);
+  }
+
+  .comic__track {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: min(var(--size-panel), 80%);
+    gap: var(--space-5);
+    margin: 0;
+    padding: var(--space-0-5) var(--space-3) var(--space-3) var(--space-0-5);
+    list-style: none;
+    overflow: auto hidden;
+    scroll-snap-type: x mandatory;
+    scroll-padding-left: var(--space-0-5);
+    overscroll-behavior-x: contain;
+    scrollbar-width: thin;
+    view-transition-class: morph;
+  }
+
+  .comic--bleed .comic__track {
+    margin-left: calc(var(--bleed-start, 0px) * -1);
+    margin-right: calc(var(--bleed-end, 0px) * -1);
+    padding-left: calc(var(--bleed-start, 0px) + var(--space-0-5));
+    padding-right: max(min(var(--bleed-end, 0px), var(--space-16)), var(--space-3));
+    scroll-padding-left: calc(var(--bleed-start, 0px) + var(--space-0-5));
+  }
+
+  :global(:root[data-js]) .comic__track {
+    scrollbar-width: none;
+  }
+
+  li {
+    position: relative;
+    scroll-snap-align: start;
+  }
+
+  li::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: var(--radius-xs);
+    background: var(--pattern-tone);
+    transform: translate(var(--space-2), var(--space-2));
+  }
+
+  img {
+    position: relative;
+    display: block;
+    width: 100%;
+    aspect-ratio: 1;
+    object-fit: cover;
+    border: var(--size-ink) solid var(--color-text);
+    border-radius: var(--radius-xs);
+    background: var(--color-surface);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    :global(:root[data-landing]) .comic--bleed li:nth-child(-n + 5) {
+      animation: comic-deal var(--duration-slow) var(--ease-out) both;
+      animation-delay: calc(var(--duration-mid) + var(--i) * var(--duration-step));
+    }
+  }
+
+  @keyframes comic-deal {
+    from {
+      opacity: 0;
+      transform: translateX(var(--space-16)) rotate(3deg);
+    }
   }
 
   @media (max-width: 639px) {
+    .comic__dots {
+      gap: var(--space-1);
+    }
+
+    .comic__dots i {
+      width: var(--space-2);
+      height: var(--space-2);
+    }
+
+    .comic__buttons {
+      display: none;
+    }
+
     .comic__track {
-      grid-auto-columns: 85%;
+      gap: var(--space-4);
     }
   }
 </style>

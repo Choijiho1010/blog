@@ -48,6 +48,7 @@ const jsonLd = blogPostingLd({ ...data, canonical: new URL(Astro.url.pathname, s
 >
   <article class="section">
     <ArticleHeader
+      slug={post.slug}
       title={data.title}
       date={data.date}
       updated={data.updated}
@@ -56,7 +57,7 @@ const jsonLd = blogPostingLd({ ...data, canonical: new URL(Astro.url.pathname, s
       minutes={minutes}
       isDraft={post.isDraft}
     />
-    {data.hook && <HookMedia hook={data.hook} />}
+    {data.hook && <HookMedia hook={data.hook} slug={post.slug} />}
     {data.repo && <ArticleCode repo={data.repo} position="start" />}
     <Prose><Content /></Prose>
     {data.repo && <ArticleCode repo={data.repo} position="end" />}

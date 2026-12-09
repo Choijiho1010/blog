@@ -12,6 +12,7 @@ import Comic from '~/components/composite/Comic.astro';
 import ContactLinks from '~/components/composite/ContactLinks.astro';
 import JobItem from '~/components/composite/JobItem.astro';
 import NowBox from '~/components/composite/NowBox.astro';
+import PostCover from '~/components/composite/PostCover.astro';
 import PostItem from '~/components/composite/PostItem.astro';
 import PrevNext from '~/components/composite/PrevNext.astro';
 import ProjectCard from '~/components/composite/ProjectCard.astro';
@@ -20,6 +21,7 @@ import TagList from '~/components/composite/TagList.astro';
 import VideoEmbed from '~/components/composite/VideoEmbed.astro';
 import ArticleCode from '~/components/sections/ArticleCode.astro';
 import ExperienceSection from '~/components/sections/ExperienceSection.astro';
+import FeaturedPost from '~/components/sections/FeaturedPost.astro';
 import ProjectsSection from '~/components/sections/ProjectsSection.astro';
 import Prose from '~/components/sections/Prose.astro';
 import RecentPosts from '~/components/sections/RecentPosts.astro';
@@ -40,6 +42,7 @@ import { tokensWithPrefix } from '~/lib/tokens';
 
 const posts = await getPosts();
 const [latest, older] = posts;
+const featuredPost = posts.find((post) => post.data.hook);
 const job = EXPERIENCE[0];
 const row = ACTIVITIES[0];
 const featured = PROJECTS.filter((p) => p.featured).slice(0, 2);
@@ -61,7 +64,7 @@ const card = {
 const pageSections = [
   { name: 'SiteHeader', where: '모든 페이지 위', href: '/posts/' },
   { name: 'SiteFooter', where: '모든 페이지 아래', href: '/posts/' },
-  { name: 'HomeSide · HomeIntro · NowSection', where: '홈', href: '/' },
+  { name: 'HomeSide · HomeIntro', where: '홈', href: '/' },
   { name: 'AboutHero · RowsSection · OutsideWork · HowIWrite', where: 'About', href: '/about/' },
   { name: 'PostList', where: 'Posts', href: '/posts/' },
   { name: 'ArticleHeader · HookMedia', where: '글', href: latest ? postUrl(latest.slug) : '/posts/' },
@@ -98,20 +101,22 @@ const pageSections = [
   <SgSection id="sg-space" layer="1. Tokens" title="Space · Radius · Size">
     <ScaleTokens kind="space" tokens={tokensWithPrefix('--space-')} />
     <ScaleTokens kind="radius" tokens={tokensWithPrefix('--radius-')} />
-    <ScaleTokens kind="table" caption="Size · Layer · Motion" tokens={tokensWithPrefix('--size-', '--shadow-', '--z-', '--duration-', '--ease-', '--blur-')} />
+    <ScaleTokens kind="table" caption="Size · Layer · Motion" tokens={tokensWithPrefix('--size-', '--shadow-', '--pattern-', '--z-', '--duration-', '--ease-', '--blur-')} />
   </SgSection>
 
   <SgSection id="sg-base" layer="2. Base" title="Base components">
-    <Specimen layout="row" name="Tag" file="base/Tag.astro" note="카테고리 3종, 주제 태그, 초안 표시">
+    <Specimen layout="row" name="Tag" file="base/Tag.astro" note="카테고리 3종, 주제 태그, 초안 표시, 새 글 표시">
       <Tag variant="tech" label="Tech" />
       <Tag variant="diary" label="Diary" />
       <Tag variant="retrospective" label="Retrospective" />
       <Tag variant="topic" label="AI Engineering" href="/tags/" />
       <Tag variant="draft" label="Draft" />
+      <Tag variant="new" label="New" />
     </Specimen>
     <Specimen layout="row" name="PillLink" file="base/PillLink.astro" note="누르는 곳 높이 44px">
       <PillLink href="/about/" label="Primary" variant="primary" />
       <PillLink href="/about/" label="Default" />
+      <PillLink href="/about/" label="Ink" variant="ink" />
     </Specimen>
     <Specimen name="SectionHead" file="base/SectionHead.astro">
       <SectionHead title="Section title" href="/posts/" />
@@ -134,6 +139,7 @@ const pageSections = [
             description={latest.data.description}
             date={latest.data.date}
             category={latest.data.category}
+            hook={latest.data.hook}
             isDraft={latest.isDraft}
           />
         </Specimen>
@@ -141,6 +147,15 @@ const pageSections = [
         <Specimen name="PostItem" file="composite/PostItem.astro" note="공개된 글이 생기면 여기에 첫 글이 나온다." />
       )
     }
+    <Specimen
+      layout="row"
+      name="PostCover"
+      file="composite/PostCover.astro"
+      note="만화가 있으면 첫 컷, 영상이 있으면 썸네일, 둘 다 없으면 제목의 첫 글자를 보여 준다."
+    >
+      {featuredPost && <PostCover title={featuredPost.data.title} hook={featuredPost.data.hook} />}
+      <PostCover title="표지 견본" />
+    </Specimen>
     {
       sampleTags.length ? (
         <Specimen name="TagList" file="composite/TagList.astro">
@@ -182,7 +197,11 @@ const pageSections = [
       <VideoEmbed youtubeId="styleguide-demo" title="세로 쇼츠 견본" format="shorts" />
       <VideoEmbed youtubeId="styleguide-demo" title="가로 영상 견본" format="longform" />
     </Specimen>
-    <Specimen name="Comic" file="composite/Comic.astro" note="큰 화면 두 컷, 휴대폰 한 컷. 이전·다음 버튼은 자바스크립트가 있을 때만 보인다.">
+    <Specimen
+      name="Comic"
+      file="composite/Comic.astro"
+      note="칸 너비는 고정이고 다음 컷이 조금 보인다. 점과 이전·다음 버튼은 자바스크립트가 있을 때만 보인다(버튼은 640px 이상)."
+    >
       <Comic title="8컷 만화 견본" panels={comicPanels} />
     </Specimen>
     {
@@ -192,8 +211,9 @@ const pageSections = [
         </Specimen>
       )
     }
-    <Specimen layout="row" name="Character" file="composite/Character.astro" note="캐릭터 그림이 없으면 빈 자리를 보여 준다.">
+    <Specimen layout="row" name="Character" file="composite/Character.astro" note="md는 About, sm은 홈 왼쪽 칸에서 쓴다. 캐릭터 그림이 없으면 빈 자리를 보여 준다.">
       <Character alt="캐릭터 견본" />
+      <Character alt="캐릭터 견본" size="sm" />
     </Specimen>
     <Specimen layout="row" name="ContactLinks" file="composite/ContactLinks.astro" note="값이 빈 링크는 숨긴다.">
       <ContactLinks />
@@ -224,6 +244,13 @@ const pageSections = [
     <Specimen name="ArticleCode" file="sections/ArticleCode.astro" note="글 머리말에 repo가 있으면 본문 앞(start)과 끝(end)에 코드 카드를 둔다.">
       <ArticleCode repo={`${SITE.repo}/src/styles`} position="start" />
     </Specimen>
+    {
+      featuredPost ? (
+        <FeaturedPost post={featuredPost} isLatest={featuredPost === latest} />
+      ) : (
+        <Specimen name="FeaturedPost" file="sections/FeaturedPost.astro" note="만화나 영상이 달린 글이 생기면 여기에 그 글이 나온다." />
+      )
+    }
     <RecentPosts posts={posts} limit={2} />
     <ExperienceSection jobs={EXPERIENCE} variant="summary" />
     <ProjectsSection projects={featured} />

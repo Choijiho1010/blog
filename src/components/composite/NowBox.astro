@@ -21,17 +21,25 @@ const date = new Date(`${updated}T00:00:00+09:00`);
 
 <style>
   .now {
-    padding: var(--space-6) var(--space-8);
-    border-radius: var(--radius-lg);
-    background: var(--color-accent-solid);
-    color: var(--color-on-accent);
+    position: relative;
+    padding: var(--space-6) var(--space-5) var(--space-4);
+    border: var(--size-ink) solid var(--color-text);
+    border-radius: var(--radius-xs);
+    background: var(--color-accent-soft);
   }
 
   h2 {
-    margin: 0 0 var(--space-2);
-    font-size: var(--text-sm);
+    position: absolute;
+    left: var(--space-3);
+    top: 0;
+    margin: 0;
+    padding: 0 var(--space-2-5);
+    background: var(--color-text);
+    color: var(--color-bg);
+    font-size: var(--text-xs);
     font-weight: var(--weight-bold);
-    opacity: 0.85;
+    line-height: var(--leading-base);
+    transform: translateY(-50%);
   }
 
   ul {
@@ -54,18 +62,12 @@ const date = new Date(`${updated}T00:00:00+09:00`);
     width: var(--size-dot);
     height: var(--size-dot);
     border-radius: var(--radius-round);
-    background: var(--color-accent-mid);
+    background: var(--color-accent-solid);
   }
 
   .now__updated {
     margin: var(--space-3) 0 0;
     font-size: var(--text-xs);
-    opacity: 0.85;
-  }
-
-  @media (max-width: 639px) {
-    .now {
-      padding: var(--space-5);
-    }
+    color: var(--color-text-muted);
   }
 </style>

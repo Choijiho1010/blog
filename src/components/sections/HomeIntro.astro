@@ -1,14 +1,26 @@
 ---
-/** 섹션: 홈 첫 문단 */
+/** 섹션: 홈 소개 — 첫 문단과 Now 상자 */
+import NowBox from '~/components/composite/NowBox.astro';
+import { NOW } from '~/data/now';
 import { PROFILE } from '~/data/profile';
 ---
 
-<p class="home-intro">{PROFILE.homeIntro}</p>
+<div class="section home-intro">
+  <p>{PROFILE.homeIntro}</p>
+  <NowBox items={NOW.items} updated={NOW.updated} />
+</div>
 
 <style>
   .home-intro {
-    margin: 0 0 var(--space-8);
-    font-size: var(--text-2xl);
+    display: grid;
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+    align-items: start;
+    gap: var(--space-10);
+  }
+
+  p {
+    margin: 0;
+    font-size: var(--text-xl);
     font-weight: var(--weight-medium);
     letter-spacing: var(--tracking-normal);
     line-height: var(--leading-base);
@@ -16,7 +28,8 @@ import { PROFILE } from '~/data/profile';
 
   @media (max-width: 639px) {
     .home-intro {
-      font-size: var(--text-xl);
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-8);
     }
   }
 </style>

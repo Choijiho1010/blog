@@ -1,0 +1,152 @@
+---
+/** 섹션: 홈 맨 위의 대표 글 — 그 글의 만화나 영상, 제목, 요약 */
+import PillLink from '~/components/base/PillLink.astro';
+import Tag from '~/components/base/Tag.astro';
+import Comic from '~/components/composite/Comic.astro';
+import VideoEmbed from '~/components/composite/VideoEmbed.astro';
+import { categoryLabel } from '~/data/categories';
+import { formatDate, isoDate, readingMinutes } from '~/lib/format';
+import { postUrl, transitionName, type Post } from '~/lib/posts';
+
+interface Props {
+  post: Post;
+  isLatest?: boolean;
+  id?: string;
+}
+const { post, isLatest = false, id = 'featured-title' } = Astro.props;
+const { data, slug } = post;
+const hook = data.hook;
+const minutes = readingMinutes(post.entry.body ?? '');
+---
+
+<section class:list={['section', 'featured', { 'featured--shorts': hook?.type === 'shorts' }]} aria-labelledby={id}>
+  {
+    hook?.type === 'comic' && (
+      <Comic title={hook.title} panels={hook.panels} eager bleed transitionName={transitionName('hook', slug)}>
+        <Fragment slot="label">
+          {isLatest && <Tag variant="new" label="New" />}
+          <span lang="en">Comic, {hook.panels.length} panels</span>
+        </Fragment>
+      </Comic>
+    )
+  }
+  {
+    hook && hook.type !== 'comic' && (
+      <div class="featured__video">
+        {isLatest && <Tag variant="new" label="New" />}
+        <VideoEmbed youtubeId={hook.youtubeId} title={hook.title} format={hook.type} align="start" eager />
+      </div>
+    )
+  }
+  <div class="featured__post">
+    <div>
+      <div class="featured__meta">
+        <Tag variant={data.category} label={categoryLabel(data.category)} />
+        {post.isDraft && <Tag variant="draft" label="Draft" />}
+        <time datetime={isoDate(data.date)}>{formatDate(data.date)}</time>
+        <span>{minutes}분</span>
+      </div>
+      <h2 id={id} style={`view-transition-name: ${transitionName('title', slug)}`}>
+        <a href={postUrl(slug)}>{data.title}</a>
+      </h2>
+      <p class="featured__desc">{data.description}</p>
+    </div>
+    <PillLink href={postUrl(slug)} label="Read post" variant="ink" context={data.title} />
+  </div>
+</section>
+
+<style>
+  .featured__video {
+    display: grid;
+    gap: var(--space-3);
+  }
+
+  .featured__video :global(.tag) {
+    justify-self: start;
+  }
+
+  .featured__post {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+    gap: var(--space-2) var(--space-6);
+    margin-top: var(--space-5);
+  }
+
+  .featured--shorts {
+    display: grid;
+    grid-template-columns: var(--size-panel) minmax(0, 1fr);
+    align-items: end;
+    column-gap: var(--space-8);
+  }
+
+  .featured--shorts .featured__post {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: start;
+    gap: var(--space-4);
+    margin-top: 0;
+  }
+
+  .featured__meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-3);
+    margin-bottom: var(--space-2);
+    font-size: var(--text-xs);
+    color: var(--color-text-muted);
+  }
+
+  h2 {
+    margin: 0;
+    font-size: var(--text-3xl);
+    font-weight: var(--weight-black);
+    letter-spacing: var(--tracking-tight);
+    line-height: var(--leading-snug);
+    view-transition-class: morph;
+  }
+
+  h2 a:hover {
+    text-decoration: underline;
+    text-decoration-thickness: var(--size-ink);
+    text-underline-offset: 0.2em;
+  }
+
+  .featured__desc {
+    margin: var(--space-2) 0 0;
+    color: var(--color-text-muted);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    :global(:root[data-landing]) .featured :global(.tag--new) {
+      animation: featured-stamp var(--duration-mid) var(--ease-back) calc(var(--duration-mid) + var(--duration-step) * 6) both;
+    }
+  }
+
+  @keyframes featured-stamp {
+    from {
+      opacity: 0;
+      transform: scale(2.2) rotate(12deg);
+    }
+  }
+
+  @media (max-width: 639px) {
+    .featured__post {
+      grid-template-columns: minmax(0, 1fr);
+      justify-items: start;
+      gap: var(--space-4);
+    }
+
+    .featured--shorts {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .featured--shorts .featured__video {
+      width: var(--size-panel);
+    }
+
+    .featured--shorts .featured__post {
+      margin-top: var(--space-5);
+    }
+  }
+</style>

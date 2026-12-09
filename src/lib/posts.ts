@@ -4,6 +4,8 @@ import type { CategoryId } from '~/data/categories';
 
 export type PostEntry = CollectionEntry<'posts'> | CollectionEntry<'drafts'>;
 
+export type Hook = NonNullable<PostEntry['data']['hook']>;
+
 export interface Post {
   slug: string;
   entry: PostEntry;
@@ -46,6 +48,10 @@ export function tagCounts(posts: Post[]): { tag: string; count: number }[] {
 
 export function postUrl(slug: string): string {
   return `/posts/${slug}/`;
+}
+
+export function transitionName(part: 'title' | 'hook', slug: string): string {
+  return `${part}-${slug.replace(/[^\w-]/g, '_')}`;
 }
 
 export function repoUrl(repo: string): { href: string; name: string; path: string } {

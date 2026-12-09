@@ -5,14 +5,15 @@ interface Props {
   title: string;
   format: 'shorts' | 'longform';
   eager?: boolean;
+  align?: 'center' | 'start';
 }
-const { youtubeId, title, format, eager = false } = Astro.props;
+const { youtubeId, title, format, eager = false, align = 'center' } = Astro.props;
 const id = encodeURIComponent(youtubeId);
 const watchUrl = format === 'shorts' ? `https://www.youtube.com/shorts/${id}` : `https://www.youtube.com/watch?v=${id}`;
 const thumb = `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
 ---
 
-<figure class:list={['video', `video--${format}`]}>
+<figure class:list={['video', `video--${format}`, `video--${align}`]}>
   <a class="video__frame" href={watchUrl} data-video-id={id} data-video-title={title}>
     <img
       src={thumb}
@@ -55,6 +56,10 @@ const thumb = `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
   .video--shorts {
     max-width: var(--size-short-max);
     margin-inline: auto;
+  }
+
+  .video--shorts.video--start {
+    margin-inline: 0;
   }
 
   .video__frame,
@@ -113,5 +118,9 @@ const thumb = `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
     font-size: var(--text-xs);
     color: var(--color-text-muted);
     text-align: center;
+  }
+
+  .video--start figcaption {
+    text-align: left;
   }
 </style>

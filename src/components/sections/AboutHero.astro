@@ -3,7 +3,7 @@
 import Character from '~/components/composite/Character.astro';
 import ContactLinks from '~/components/composite/ContactLinks.astro';
 import { SITE } from '~/config/site';
-import { PROFILE } from '~/data/profile';
+import { CHARACTER, PROFILE } from '~/data/profile';
 ---
 
 <section class="section about-hero">
@@ -12,7 +12,7 @@ import { PROFILE } from '~/data/profile';
       <h1>{SITE.name}</h1>
       <p class="about-hero__role">{PROFILE.role}</p>
     </div>
-    <Character src={PROFILE.character || undefined} alt={PROFILE.characterAlt} />
+    <Character src={CHARACTER || undefined} alt={PROFILE.characterAlt} />
   </div>
   <div class="about-hero__lead">
     {PROFILE.aboutIntro.map((p) => <p>{p}</p>)}

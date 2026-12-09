@@ -1,8 +1,9 @@
 ---
-/** 섹션: 홈 왼쪽 칸 — 이름, 한 줄, 메뉴, 바깥 링크 */
+/** 섹션: 홈 왼쪽 칸 — 이름, 캐릭터와 한 줄, 메뉴, 바깥 링크 */
 import ThemeToggle from '~/components/base/ThemeToggle.astro';
+import Character from '~/components/composite/Character.astro';
 import { LINKS, NAV, SITE } from '~/config/site';
-import { PROFILE } from '~/data/profile';
+import { CHARACTER, PROFILE } from '~/data/profile';
 
 const elsewhere = [
   { label: 'GitHub', href: LINKS.github, me: true },
@@ -14,7 +15,16 @@ const elsewhere = [
 <aside class="home-side" aria-label="Profile">
   <div class="home-side__inner">
     <h1>{SITE.name}</h1>
-    <p class="home-side__line">{PROFILE.homeLine}</p>
+    {
+      CHARACTER ? (
+        <div class="home-side__who">
+          <Character src={CHARACTER} alt={PROFILE.characterAlt} size="sm" />
+          <p class="home-side__bubble">{PROFILE.homeLine}</p>
+        </div>
+      ) : (
+        <p class="home-side__line">{PROFILE.homeLine}</p>
+      )
+    }
     <!-- [html-validate-disable-next unique-landmark: 1024px 이상에서만 보이고, 그때 상단 바 메뉴는 숨는다] -->
     <nav class="home-side__nav" aria-label="Main" lang="en">
       <ul>
@@ -50,6 +60,64 @@ const elsewhere = [
     margin: 0 0 var(--space-8);
     font-size: var(--text-sm);
     color: var(--color-text-muted);
+  }
+
+  .home-side__who {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: var(--space-5);
+    margin: var(--space-5) 0 var(--space-8);
+  }
+
+  .home-side__bubble {
+    position: relative;
+    margin: 0;
+    padding: var(--space-2-5) var(--space-3);
+    border: var(--size-ink) solid var(--color-text);
+    border-radius: var(--radius-md);
+    background: var(--color-bg);
+    font-size: var(--text-xs);
+    font-weight: var(--weight-medium);
+    line-height: var(--leading-title);
+    transform-origin: 0 50%;
+  }
+
+  .home-side__bubble::before {
+    content: '';
+    position: absolute;
+    left: calc(var(--space-2) * -1);
+    top: 50%;
+    width: var(--space-3);
+    height: var(--space-3);
+    border-left: var(--size-ink) solid var(--color-text);
+    border-bottom: var(--size-ink) solid var(--color-text);
+    background: inherit;
+    transform: translateY(-50%) rotate(45deg);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    :global(:root[data-landing]) .home-side__who :global(.character) {
+      animation: home-side-pop var(--duration-mid) var(--ease-back) both;
+    }
+
+    :global(:root[data-landing]) .home-side__bubble {
+      animation: home-side-bubble var(--duration-mid) var(--ease-back) calc(var(--duration-step) * 2) both;
+    }
+  }
+
+  @keyframes home-side-pop {
+    from {
+      opacity: 0;
+      transform: scale(0.7) rotate(-8deg);
+    }
+  }
+
+  @keyframes home-side-bubble {
+    from {
+      opacity: 0;
+      transform: scale(0.4);
+    }
   }
 
   ul {
@@ -111,6 +179,10 @@ const elsewhere = [
 
     .home-side__line {
       margin-bottom: var(--space-2);
+    }
+
+    .home-side__who {
+      margin: var(--space-4) 0 var(--space-2);
     }
   }
 
