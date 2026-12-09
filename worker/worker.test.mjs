@@ -4,7 +4,7 @@ import { generateKeyPairSync, createSign } from 'node:crypto';
 import { describe, test } from 'node:test';
 import { verifyAccess } from './access.mjs';
 import { createHandler } from './preview.mjs';
-import { prepareMarkdown, publish, titleOf, utf8ToBase64 } from './publish.mjs';
+import { commitTitle, prepareMarkdown, publish, titleOf, utf8ToBase64 } from './publish.mjs';
 
 const DRAFT = `---
 title: "첫 글: 블로그를 열었다"
@@ -121,7 +121,8 @@ describe('공개', () => {
     assert.equal(put.branch, 'publish/first-post-20261208-130000');
     assert.equal(put.sha, undefined);
     assert.ok(!Buffer.from(put.content, 'base64').toString('utf8').includes('draft:'));
-    assert.equal(gh.calls[4].body.title, 'Publish: 첫 글: 블로그를 열었다');
+    assert.equal(put.message, 'feat(posts): "첫 글: 블로그를 열었다" 글을 올린다');
+    assert.equal(gh.calls[4].body.title, put.message);
     assert.equal(gh.calls[5].body.variables.id, 'PR_7');
     assert.ok(gh.calls.every((c) => c.auth === 'Bearer test-token'));
   });
@@ -131,6 +132,20 @@ describe('공개', () => {
     const r = await publish({ slug: 'first-post', markdown: DRAFT, env: ENV, fetchImpl: gh.fetchImpl, now: NOW });
     assert.equal(r.mode, 'update');
     assert.equal(gh.calls[3].body.sha, 'old-blob');
+    assert.equal(gh.calls[3].body.message, 'fix(posts): "첫 글: 블로그를 열었다" 글을 고친다');
+    assert.equal(gh.calls[4].body.title, gh.calls[3].body.message);
+  });
+
+  test('커밋 제목: 형식을 지키고 100자를 넘지 않는다', () => {
+    const header = /^(feat|fix)\(posts\): \S.*[^.]$/;
+    for (const mode of ['new', 'update']) {
+      const short = commitTitle(mode, '짧은 제목');
+      assert.match(short, header);
+      const long = commitTitle(mode, '아주 긴 제목 '.repeat(30));
+      assert.match(long, header);
+      assert.ok([...long].length <= 100);
+      assert.ok(long.includes('…'));
+    }
   });
 
   test('자동 머지를 못 걸면 PR은 남기고 경고를 준다', async () => {
