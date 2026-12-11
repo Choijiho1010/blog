@@ -26,6 +26,18 @@ export function utf8ToBase64(text) {
   return btoa(binary);
 }
 
+const HEADER_MAX = 100;
+
+export function commitTitle(mode, title) {
+  const [type, verb] = mode === 'update' ? ['fix', '고친다'] : ['feat', '올린다'];
+  const head = `${type}(posts): `;
+  const tail = ` 글을 ${verb}`;
+  const room = HEADER_MAX - head.length - tail.length - 2;
+  const chars = [...title.replace(/\s+/g, ' ').trim()];
+  const name = chars.length > room ? `${chars.slice(0, room - 1).join('').trimEnd()}…` : chars.join('');
+  return `${head}"${name}"${tail}`;
+}
+
 function stamp(date) {
   return date.toISOString().replace(/[-:]/g, '').replace(/\..+$/, '').replace('T', '-');
 }
@@ -72,15 +84,16 @@ export async function publish({ slug, markdown, env, by = 'unknown', fetchImpl =
 
   const existing = await gh('GET', `/repos/${repo}/contents/${path}?ref=${encodeURIComponent(base)}`, undefined, [200, 404]);
   const mode = existing.status === 200 ? 'update' : 'new';
+  const subject = commitTitle(mode, title);
   await gh('PUT', `/repos/${repo}/contents/${path}`, {
-    message: `${mode === 'update' ? 'Update' : 'Publish'}: ${title}`,
+    message: subject,
     content: utf8ToBase64(body),
     branch,
     ...(mode === 'update' ? { sha: existing.data.sha } : {}),
   });
 
   const pr = await gh('POST', `/repos/${repo}/pulls`, {
-    title: `${mode === 'update' ? 'Update' : 'Publish'}: ${title}`,
+    title: subject,
     head: branch,
     base,
     body: `검토 페이지에서 공개 버튼으로 만든 PR이다.\n\n- 글: \`${path}\`\n- 누른 사람: ${by}\n- 필수 검사를 통과하면 자동으로 머지되고 배포된다.`,
