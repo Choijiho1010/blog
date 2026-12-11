@@ -1,4 +1,6 @@
 /** 홈과 About의 소개 내용 */
+import { INCLUDE_SAMPLES } from '~/config/site';
+
 export const PROFILE = {
   homeLine: '코드를 쓰고, 그날 배운 걸 여기에 적어 둔다.',
   homeIntro:
@@ -13,3 +15,5 @@ export const PROFILE = {
   character: '',
   characterAlt: '내 캐릭터',
 } as const;
+
+export const CHARACTER: string = PROFILE.character || (INCLUDE_SAMPLES ? '/samples/character.svg' : '');

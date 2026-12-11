@@ -1,8 +1,8 @@
 ---
 /** 홈 */
 import ExperienceSection from '~/components/sections/ExperienceSection.astro';
+import FeaturedPost from '~/components/sections/FeaturedPost.astro';
 import HomeIntro from '~/components/sections/HomeIntro.astro';
-import NowSection from '~/components/sections/NowSection.astro';
 import ProjectsSection from '~/components/sections/ProjectsSection.astro';
 import RecentPosts from '~/components/sections/RecentPosts.astro';
 import { EXPERIENCE } from '~/data/experience';
@@ -11,13 +11,14 @@ import HomeLayout from '~/layouts/HomeLayout.astro';
 import { getPosts } from '~/lib/posts';
 
 const posts = await getPosts();
-const featured = PROJECTS.filter((p) => p.featured).slice(0, 2);
+const featuredPost = posts.find((post) => post.data.hook);
+const featuredProjects = PROJECTS.filter((p) => p.featured).slice(0, 2);
 ---
 
 <HomeLayout>
+  {featuredPost && <FeaturedPost post={featuredPost} isLatest={featuredPost === posts[0]} />}
   <HomeIntro />
-  <NowSection />
   <RecentPosts posts={posts} />
-  <ProjectsSection projects={featured} />
+  <ProjectsSection projects={featuredProjects} />
   <ExperienceSection jobs={EXPERIENCE} variant="summary" />
 </HomeLayout>

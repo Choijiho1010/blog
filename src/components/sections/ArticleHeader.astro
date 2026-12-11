@@ -5,8 +5,10 @@ import TagList from '~/components/composite/TagList.astro';
 import { SITE } from '~/config/site';
 import { categoryLabel, type CategoryId } from '~/data/categories';
 import { formatDate, isoDate } from '~/lib/format';
+import { transitionName } from '~/lib/posts';
 
 interface Props {
+  slug: string;
   title: string;
   date: Date;
   updated?: Date;
@@ -15,12 +17,12 @@ interface Props {
   minutes: number;
   isDraft: boolean;
 }
-const { title, date, updated, category, tags, minutes, isDraft } = Astro.props;
+const { slug, title, date, updated, category, tags, minutes, isDraft } = Astro.props;
 ---
 
 <header class="article-header">
   <a class="article-header__back" href="/posts/" lang="en">← Posts</a>
-  <h1>{title}</h1>
+  <h1 style={`view-transition-name: ${transitionName('title', slug)}`}>{title}</h1>
   <div class="article-header__meta">
     <Tag variant={category} label={categoryLabel(category)} href={`/categories/${category}/`} />
     {isDraft && <Tag variant="draft" label="Draft" />}
@@ -63,6 +65,7 @@ const { title, date, updated, category, tags, minutes, isDraft } = Astro.props;
     font-weight: var(--weight-black);
     letter-spacing: var(--tracking-tighter);
     line-height: var(--leading-snug);
+    view-transition-class: morph;
   }
 
   .article-header__meta {

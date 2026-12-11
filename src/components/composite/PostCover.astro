@@ -1,0 +1,70 @@
+---
+/** 조합 부품: 글 표지(만화 첫 컷, 영상 썸네일, 없으면 제목 첫 글자) */
+import { coverGlyph } from '~/lib/cover';
+import type { Hook } from '~/lib/posts';
+
+interface Props {
+  title: string;
+  hook?: Hook;
+}
+const { title, hook } = Astro.props;
+const src =
+  hook?.type === 'comic'
+    ? hook.panels[0]?.src
+    : hook && `https://i.ytimg.com/vi/${encodeURIComponent(hook.youtubeId)}/hqdefault.jpg`;
+---
+
+<span class="cover" aria-hidden="true">
+  <span class="cover__frame">
+    {
+      src ? (
+        <img src={src} alt="" width="184" height="184" loading="lazy" decoding="async" referrerpolicy="no-referrer" />
+      ) : (
+        coverGlyph(title)
+      )
+    }
+  </span>
+</span>
+
+<style>
+  .cover {
+    position: relative;
+    display: block;
+    flex: none;
+    width: var(--size-cover);
+    aspect-ratio: 1;
+  }
+
+  .cover::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: var(--radius-xs);
+    background: var(--pattern-tone);
+    transform: translate(var(--space-1-5), var(--space-1-5));
+  }
+
+  .cover__frame {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    border: var(--size-ink) solid var(--color-text);
+    border-radius: var(--radius-xs);
+    background: var(--color-accent-soft);
+    color: var(--color-accent-solid);
+    font-size: var(--text-5xl);
+    font-weight: var(--weight-black);
+    line-height: 1;
+    transition: transform var(--duration-fast) var(--ease-out);
+  }
+
+  img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+</style>

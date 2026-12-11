@@ -21,18 +21,33 @@ const Heading = headingLevel === 2 ? 'h2' : 'h3';
 <style>
   .project {
     position: relative;
-    padding: var(--space-6);
-    border-radius: var(--radius-lg);
-    background: var(--color-surface);
+    padding-right: var(--space-2);
+  }
+
+  .project::before {
+    content: '';
+    position: absolute;
+    inset: 0 var(--space-2) auto 0;
+    height: var(--size-thumb);
+    border-radius: var(--radius-xs);
+    background: var(--pattern-tone);
+    transform: translate(var(--space-2), var(--space-2));
   }
 
   .project__thumb {
+    position: relative;
     display: flex;
     align-items: flex-end;
     height: var(--size-thumb);
     padding: var(--space-4);
-    margin-bottom: var(--space-4);
-    border-radius: var(--radius-md);
+    margin-bottom: var(--space-5);
+    border: var(--size-ink) solid var(--color-text);
+    border-radius: var(--radius-xs);
+    transition: transform var(--duration-fast) var(--ease-out);
+  }
+
+  .project:hover .project__thumb {
+    transform: translate(calc(var(--space-1) * -1), calc(var(--space-1) * -1));
   }
 
   .project__thumb b {
@@ -62,7 +77,7 @@ const Heading = headingLevel === 2 ? 'h2' : 'h3';
     content: '';
     position: absolute;
     inset: 0;
-    border-radius: var(--radius-lg);
+    border-radius: var(--radius-xs);
   }
 
   .project__title a:focus-visible {
@@ -71,6 +86,7 @@ const Heading = headingLevel === 2 ? 'h2' : 'h3';
 
   .project__title a:focus-visible::after {
     outline: var(--size-focus-ring) solid var(--color-focus);
+    outline-offset: var(--space-1);
   }
 
   .project:hover .project__title {

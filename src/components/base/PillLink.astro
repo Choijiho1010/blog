@@ -1,16 +1,19 @@
 ---
 /** 기본 부품: 알약 모양 링크 */
+import { SITE } from '~/config/site';
+
 interface Props {
   href: string;
   label: string;
-  variant?: 'default' | 'primary';
+  variant?: 'default' | 'primary' | 'ink';
   me?: boolean;
   lang?: string;
+  context?: string;
 }
-const { href, label, variant = 'default', me = false, lang = 'en' } = Astro.props;
+const { href, label, variant = 'default', me = false, lang = 'en', context } = Astro.props;
 ---
 
-<a class:list={['pill', `pill--${variant}`]} href={href} rel={me ? 'me' : undefined} lang={lang}>{label}</a>
+<a class:list={['pill', `pill--${variant}`]} href={href} rel={me ? 'me' : undefined} lang={lang}>{label}{context && <span class="visually-hidden" lang={SITE.lang}>: {context}</span>}</a>
 
 <style>
   .pill {
@@ -38,5 +41,23 @@ const { href, label, variant = 'default', me = false, lang = 'en' } = Astro.prop
   .pill--primary:hover {
     color: var(--color-on-accent);
     opacity: 0.9;
+  }
+
+  .pill--ink {
+    padding-inline: var(--space-5);
+    border: var(--size-ink) solid var(--color-text);
+    background: var(--color-text);
+    color: var(--color-bg);
+    box-shadow: none;
+    white-space: nowrap;
+    transition:
+      background-color var(--duration-fast) var(--ease-out),
+      color var(--duration-fast) var(--ease-out);
+  }
+
+  .pill--ink:hover {
+    border-color: var(--color-on-spot);
+    background: var(--color-spot);
+    color: var(--color-on-spot);
   }
 </style>

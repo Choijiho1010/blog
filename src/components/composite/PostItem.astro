@@ -1,9 +1,10 @@
 ---
-/** 조합 부품: 글 목록의 한 줄 (Tag + 날짜 + 제목 + 요약) */
+/** 조합 부품: 글 목록의 한 줄 (Tag + 날짜 + 제목 + 요약 + 표지) */
 import Tag from '~/components/base/Tag.astro';
+import PostCover from '~/components/composite/PostCover.astro';
 import { categoryLabel, type CategoryId } from '~/data/categories';
 import { formatDate, isoDate } from '~/lib/format';
-import { postUrl } from '~/lib/posts';
+import { postUrl, type Hook } from '~/lib/posts';
 
 interface Props {
   slug: string;
@@ -11,26 +12,34 @@ interface Props {
   description: string;
   date: Date;
   category: CategoryId;
+  hook?: Hook;
   isDraft?: boolean;
   headingLevel?: 2 | 3;
 }
-const { slug, title, description, date, category, isDraft = false, headingLevel = 3 } = Astro.props;
+const { slug, title, description, date, category, hook, isDraft = false, headingLevel = 3 } = Astro.props;
 const Heading = headingLevel === 2 ? 'h2' : 'h3';
 ---
 
 <article class="post-item">
-  <div class="post-item__top">
-    <Tag variant={category} label={categoryLabel(category)} />
-    {isDraft && <Tag variant="draft" label="Draft" />}
-    <time datetime={isoDate(date)}>{formatDate(date)}</time>
+  <div class="post-item__text">
+    <div class="post-item__top">
+      <Tag variant={category} label={categoryLabel(category)} />
+      {isDraft && <Tag variant="draft" label="Draft" />}
+      <time datetime={isoDate(date)}>{formatDate(date)}</time>
+    </div>
+    <Heading class="post-item__title"><a href={postUrl(slug)}>{title}</a></Heading>
+    <p>{description}</p>
   </div>
-  <Heading class="post-item__title"><a href={postUrl(slug)}>{title}</a></Heading>
-  <p>{description}</p>
+  <PostCover title={title} hook={hook} />
 </article>
 
 <style>
   .post-item {
     position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--space-5);
     padding: var(--space-5) var(--space-6);
     margin-inline: calc(var(--space-6) * -1);
     border-radius: var(--radius-md);
@@ -40,6 +49,10 @@ const Heading = headingLevel === 2 ? 'h2' : 'h3';
   .post-item:hover,
   .post-item:focus-within {
     background: var(--color-surface);
+  }
+
+  .post-item:hover :global(.cover__frame) {
+    transform: translate(calc(var(--space-1) * -1), calc(var(--space-1) * -1)) rotate(-2deg);
   }
 
   .post-item__top {
@@ -78,6 +91,12 @@ const Heading = headingLevel === 2 ? 'h2' : 'h3';
     outline: var(--size-focus-ring) solid var(--color-focus);
   }
 
+  .post-item:hover .post-item__title a {
+    text-decoration: underline;
+    text-decoration-thickness: var(--size-ink);
+    text-underline-offset: 0.25em;
+  }
+
   p {
     margin: 0;
     font-size: var(--text-sm);
@@ -86,6 +105,7 @@ const Heading = headingLevel === 2 ? 'h2' : 'h3';
 
   @media (max-width: 639px) {
     .post-item {
+      gap: var(--space-4);
       padding: var(--space-4);
       margin-inline: calc(var(--space-4) * -1);
     }
