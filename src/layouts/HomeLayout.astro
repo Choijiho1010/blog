@@ -24,6 +24,7 @@ const site = Astro.site ?? new URL('https://example.com');
   .home {
     display: grid;
     grid-template-columns: var(--size-side) minmax(0, 1fr);
+    padding-left: max(0px, (100% - var(--size-side) - var(--size-main)) / 2);
     container-type: inline-size;
   }
 
