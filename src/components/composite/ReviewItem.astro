@@ -17,7 +17,7 @@ const statusId = `publish-status-${item.slug}`;
   <div class="review-item__top">
     <Tag variant={item.category} label={categoryLabel(item.category)} />
     <Tag variant="draft" label={item.mode === 'update' ? 'Update' : 'New'} />
-    <time datetime={isoDate(item.date)}>{formatDate(item.date)}</time>
+    {item.mode === 'update' && <time datetime={isoDate(item.date)}>{formatDate(item.date)}</time>}
   </div>
   <h2 class="review-item__title"><a href={postUrl(item.slug)}>{item.title}</a></h2>
   <p class="review-item__desc">{item.description}</p>

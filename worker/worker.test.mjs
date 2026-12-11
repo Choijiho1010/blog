@@ -4,7 +4,7 @@ import { generateKeyPairSync, createSign } from 'node:crypto';
 import { describe, test } from 'node:test';
 import { verifyAccess } from './access.mjs';
 import { createHandler } from './preview.mjs';
-import { commitTitle, prepareMarkdown, publish, titleOf, utf8ToBase64 } from './publish.mjs';
+import { base64ToUtf8, commitTitle, dateOf, prepareMarkdown, publish, seoulStamp, titleOf, utf8ToBase64 } from './publish.mjs';
 
 const DRAFT = `---
 title: "첫 글: 블로그를 열었다"
@@ -46,6 +46,21 @@ describe('머리말 다듬기', () => {
   test('제목을 꺼내고, 한글을 base64로 바꾼다', () => {
     assert.equal(titleOf(DRAFT), '첫 글: 블로그를 열었다');
     assert.equal(Buffer.from(utf8ToBase64('한글 ✓'), 'base64').toString('utf8'), '한글 ✓');
+    assert.equal(base64ToUtf8(`${utf8ToBase64('한글 ✓').slice(0, 4)}\n${utf8ToBase64('한글 ✓').slice(4)}`), '한글 ✓');
+  });
+
+  test('날짜를 주면 date 줄을 바꾸고, 없으면 더한다', () => {
+    const stamped = prepareMarkdown(DRAFT, { date: '2026-12-12T07:31:05+09:00' });
+    assert.equal(dateOf(stamped), '2026-12-12T07:31:05+09:00');
+    assert.equal(stamped.match(/^date:/gm).length, 1);
+    assert.equal(dateOf(prepareMarkdown(DRAFT.replace('date: 2026-12-08\n', ''), { date: '2026-12-12T07:31:05+09:00' })), '2026-12-12T07:31:05+09:00');
+    assert.equal(dateOf(prepareMarkdown(DRAFT)), '2026-12-08');
+    assert.equal(dateOf(prepareMarkdown(DRAFT.replace('category: tech', 'updated: 2026-12-09\ncategory: tech'), { date: '2026-12-12' })), '2026-12-12');
+  });
+
+  test('날짜는 한국 시간으로 적는다', () => {
+    assert.equal(seoulStamp(new Date('2026-12-11T22:31:05Z')), '2026-12-12T07:31:05+09:00');
+    assert.equal(seoulStamp(new Date('2026-12-08T13:00:00Z')), '2026-12-08T22:00:00+09:00');
   });
 });
 
@@ -80,7 +95,7 @@ describe('Access 확인', () => {
   });
 });
 
-function fakeGitHub({ existing = false, autoMergeError } = {}) {
+function fakeGitHub({ existing = false, existingContent, autoMergeError } = {}) {
   const calls = [];
   const fetchImpl = async (url, init = {}) => {
     const method = init.method ?? 'GET';
@@ -89,7 +104,7 @@ function fakeGitHub({ existing = false, autoMergeError } = {}) {
     calls.push({ method, path, body, auth: init.headers?.Authorization });
     if (method === 'GET' && path.startsWith('/repos/o/r/git/ref/heads/main')) return Response.json({ object: { sha: 'base-sha' } });
     if (method === 'POST' && path === '/repos/o/r/git/refs') return Response.json({}, { status: 201 });
-    if (method === 'GET' && path.startsWith('/repos/o/r/contents/')) return existing ? Response.json({ sha: 'old-blob' }) : Response.json({ message: 'Not Found' }, { status: 404 });
+    if (method === 'GET' && path.startsWith('/repos/o/r/contents/')) return existing ? Response.json({ sha: 'old-blob', content: existingContent }) : Response.json({ message: 'Not Found' }, { status: 404 });
     if (method === 'PUT' && path.startsWith('/repos/o/r/contents/')) return Response.json({}, { status: existing ? 200 : 201 });
     if (method === 'POST' && path === '/repos/o/r/pulls') return Response.json({ number: 7, node_id: 'PR_7', html_url: 'https://github.com/o/r/pull/7' }, { status: 201 });
     if (method === 'POST' && path === '/graphql') return Response.json(autoMergeError ? { errors: [{ message: autoMergeError }] } : { data: {} });
@@ -121,6 +136,8 @@ describe('공개', () => {
     assert.equal(put.branch, 'publish/first-post-20261208-130000');
     assert.equal(put.sha, undefined);
     assert.ok(!Buffer.from(put.content, 'base64').toString('utf8').includes('draft:'));
+    assert.equal(dateOf(Buffer.from(put.content, 'base64').toString('utf8')), '2026-12-08T22:00:00+09:00');
+    assert.equal(r.date, '2026-12-08T22:00:00+09:00');
     assert.equal(put.message, 'feat(posts): "첫 글: 블로그를 열었다" 글을 올린다');
     assert.equal(gh.calls[4].body.title, put.message);
     assert.equal(gh.calls[5].body.variables.id, 'PR_7');
@@ -134,6 +151,16 @@ describe('공개', () => {
     assert.equal(gh.calls[3].body.sha, 'old-blob');
     assert.equal(gh.calls[3].body.message, 'fix(posts): "첫 글: 블로그를 열었다" 글을 고친다');
     assert.equal(gh.calls[4].body.title, gh.calls[3].body.message);
+    assert.equal(dateOf(Buffer.from(gh.calls[3].body.content, 'base64').toString('utf8')), '2026-12-08');
+  });
+
+  test('고친 글: 공개된 글의 날짜를 그대로 둔다', async () => {
+    const live = utf8ToBase64(DRAFT.replace('date: 2026-12-08', 'date: 2026-12-05T08:10:00+09:00').replace('draft: true\n', ''));
+    const gh = fakeGitHub({ existing: true, existingContent: live.replace(/(.{60})/g, '$1\n') });
+    const r = await publish({ slug: 'first-post', markdown: DRAFT, env: ENV, fetchImpl: gh.fetchImpl, now: NOW });
+    assert.equal(r.mode, 'update');
+    assert.equal(r.date, '2026-12-05T08:10:00+09:00');
+    assert.equal(dateOf(Buffer.from(gh.calls[3].body.content, 'base64').toString('utf8')), '2026-12-05T08:10:00+09:00');
   });
 
   test('커밋 제목: 형식을 지키고 100자를 넘지 않는다', () => {
