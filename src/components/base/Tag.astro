@@ -1,7 +1,7 @@
 ---
-/** 기본 부품: 태그(카테고리, 주제, 공개 전 표시, 새 글 표시) */
+/** 기본 부품: 태그(카테고리, 주제, 짧은 글 표시, 공개 전 표시, 새 글 표시) */
 interface Props {
-  variant: 'tech' | 'diary' | 'retrospective' | 'topic' | 'draft' | 'new';
+  variant: 'tech' | 'diary' | 'retrospective' | 'topic' | 'note' | 'draft' | 'new';
   label: string;
   href?: string;
 }
@@ -43,6 +43,12 @@ const Element = href ? 'a' : 'span';
   .tag--topic {
     background: transparent;
     color: var(--color-text-muted);
+    box-shadow: var(--shadow-ring);
+  }
+
+  .tag--note {
+    background: var(--color-bg);
+    color: var(--color-text);
     box-shadow: var(--shadow-ring);
   }
 

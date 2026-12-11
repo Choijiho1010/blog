@@ -11,6 +11,7 @@ import CodeCard from '~/components/composite/CodeCard.astro';
 import Comic from '~/components/composite/Comic.astro';
 import ContactLinks from '~/components/composite/ContactLinks.astro';
 import JobItem from '~/components/composite/JobItem.astro';
+import NoteItem from '~/components/composite/NoteItem.astro';
 import NowBox from '~/components/composite/NowBox.astro';
 import PostCover from '~/components/composite/PostCover.astro';
 import PostItem from '~/components/composite/PostItem.astro';
@@ -24,6 +25,7 @@ import ExperienceSection from '~/components/sections/ExperienceSection.astro';
 import FeaturedPost from '~/components/sections/FeaturedPost.astro';
 import ProjectsSection from '~/components/sections/ProjectsSection.astro';
 import Prose from '~/components/sections/Prose.astro';
+import RecentNotes from '~/components/sections/RecentNotes.astro';
 import RecentPosts from '~/components/sections/RecentPosts.astro';
 import TagCloud from '~/components/sections/TagCloud.astro';
 import ColorTokens from '~/components/styleguide/ColorTokens.astro';
@@ -31,18 +33,20 @@ import ScaleTokens from '~/components/styleguide/ScaleTokens.astro';
 import SgSection from '~/components/styleguide/SgSection.astro';
 import Specimen from '~/components/styleguide/Specimen.astro';
 import TypeTokens from '~/components/styleguide/TypeTokens.astro';
-import { SITE } from '~/config/site';
+import { NOTE_LANE, SITE } from '~/config/site';
 import { ACTIVITIES } from '~/data/activities';
 import { EXPERIENCE } from '~/data/experience';
 import { NOW } from '~/data/now';
 import { PROJECTS } from '~/data/projects';
 import PageLayout from '~/layouts/PageLayout.astro';
-import { getPosts, postUrl, tagCounts } from '~/lib/posts';
+import { getPosts, postsOfFormat, postUrl, tagCounts } from '~/lib/posts';
 import { tokensWithPrefix } from '~/lib/tokens';
 
 const posts = await getPosts();
 const [latest, older] = posts;
 const featuredPost = posts.find((post) => post.data.hook);
+const notes = postsOfFormat(posts, 'note');
+const note = notes[0];
 const job = EXPERIENCE[0];
 const row = ACTIVITIES[0];
 const featured = PROJECTS.filter((p) => p.featured).slice(0, 2);
@@ -67,6 +71,7 @@ const pageSections = [
   { name: 'HomeSide · HomeIntro', where: '홈', href: '/' },
   { name: 'AboutHero · RowsSection · OutsideWork · HowIWrite', where: 'About', href: '/about/' },
   { name: 'PostList', where: 'Posts', href: '/posts/' },
+  { name: 'NoteFeed', where: NOTE_LANE.label, href: NOTE_LANE.href },
   { name: 'ArticleHeader · HookMedia', where: '글', href: latest ? postUrl(latest.slug) : '/posts/' },
   { name: 'ProjectGrid', where: 'Projects', href: '/projects/' },
   { name: 'NotFound', where: '없는 주소', href: '/404/' },
@@ -105,11 +110,12 @@ const pageSections = [
   </SgSection>
 
   <SgSection id="sg-base" layer="2. Base" title="Base components">
-    <Specimen layout="row" name="Tag" file="base/Tag.astro" note="카테고리 3종, 주제 태그, 초안 표시, 새 글 표시">
+    <Specimen layout="row" name="Tag" file="base/Tag.astro" note="카테고리 3종, 주제 태그, 짧은 글 표시, 초안 표시, 새 글 표시">
       <Tag variant="tech" label="Tech" />
       <Tag variant="diary" label="Diary" />
       <Tag variant="retrospective" label="Retrospective" />
       <Tag variant="topic" label="AI Engineering" href="/tags/" />
+      <Tag variant="note" label={NOTE_LANE.tag} />
       <Tag variant="draft" label="Draft" />
       <Tag variant="new" label="New" />
     </Specimen>
@@ -145,6 +151,18 @@ const pageSections = [
         </Specimen>
       ) : (
         <Specimen name="PostItem" file="composite/PostItem.astro" note="공개된 글이 생기면 여기에 첫 글이 나온다." />
+      )
+    }
+    {
+      note ? (
+        <Specimen name="NoteItem" file="composite/NoteItem.astro" note="짧은 글 한 편. 본문은 자리(slot)에 넣는다. compact면 제목까지만 보여 준다.">
+          <NoteItem slug={note.slug} title={note.data.title} date={note.data.date} category={note.data.category} isDraft={note.isDraft}>
+            <p>{note.data.description}</p>
+          </NoteItem>
+          <NoteItem slug={note.slug} title={note.data.title} date={note.data.date} category={note.data.category} isDraft={note.isDraft} compact />
+        </Specimen>
+      ) : (
+        <Specimen name="NoteItem" file="composite/NoteItem.astro" note="짧은 글이 생기면 여기에 첫 글이 나온다." />
       )
     }
     <Specimen
@@ -222,7 +240,7 @@ const pageSections = [
   </SgSection>
 
   <SgSection id="sg-sections" layer="4. Sections" title="Sections">
-    <Specimen name="Prose" file="sections/Prose.astro" note="글 본문 Markdown의 글자 모양">
+    <Specimen name="Prose" file="sections/Prose.astro" note="글 본문 Markdown의 글자 모양. 짧은 글 목록에서는 한 단계 작은 크기(size=md)를 쓴다.">
       <Prose>
         <h2>본문 제목</h2>
         <p>
@@ -249,6 +267,13 @@ const pageSections = [
         <FeaturedPost post={featuredPost} isLatest={featuredPost === latest} />
       ) : (
         <Specimen name="FeaturedPost" file="sections/FeaturedPost.astro" note="만화나 영상이 달린 글이 생기면 여기에 그 글이 나온다." />
+      )
+    }
+    {
+      notes.length ? (
+        <RecentNotes notes={notes} limit={2} />
+      ) : (
+        <Specimen name="RecentNotes" file="sections/RecentNotes.astro" note="짧은 글이 생기면 여기에 최근 글이 본문째 나온다." />
       )
     }
     <RecentPosts posts={posts} limit={2} />

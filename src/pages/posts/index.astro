@@ -3,14 +3,22 @@
 import SectionHead from '~/components/base/SectionHead.astro';
 import CategoryChips from '~/components/composite/CategoryChips.astro';
 import PostList from '~/components/sections/PostList.astro';
+import { NOTE_LANE } from '~/config/site';
 import PageLayout from '~/layouts/PageLayout.astro';
-import { getPosts } from '~/lib/posts';
+import { getPosts, postsOfFormat } from '~/lib/posts';
 
-const posts = await getPosts();
+const all = await getPosts();
+const posts = postsOfFormat(all, 'post');
+const hasNotes = postsOfFormat(all, 'note').length > 0;
 ---
 
 <PageLayout title="Posts" description="모든 글">
-  <SectionHead title="Posts" level={1} />
+  <SectionHead title="Posts" level={1} href={NOTE_LANE.href} linkLabel={NOTE_LANE.label} linkContext="" />
   <CategoryChips current="all" />
-  <PostList posts={posts} groupByYear />
+  <PostList
+    posts={posts}
+    groupByYear
+    emptyText={hasNotes ? '긴 글은 아직 없다. 짧은 글은 따로 모아 둔다.' : undefined}
+    emptyLink={hasNotes ? NOTE_LANE : undefined}
+  />
 </PageLayout>

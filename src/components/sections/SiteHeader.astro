@@ -1,15 +1,15 @@
 ---
 /** 섹션: 상단 바 */
 import ThemeToggle from '~/components/base/ThemeToggle.astro';
-import { NAV, SITE } from '~/config/site';
+import { NAV, NOTE_LANE, SITE } from '~/config/site';
 
 interface Props {
   compactOnly?: boolean;
 }
 const { compactOnly = false } = Astro.props;
 const path = Astro.url.pathname;
-const isCurrent = (href: string) =>
-  href === '/posts/' ? /^\/(posts|categories|tags)\//.test(path) : path.startsWith(href);
+const postPaths = ['/posts/', NOTE_LANE.href, '/categories/', '/tags/'];
+const isCurrent = (href: string) => (href === '/posts/' ? postPaths.some((prefix) => path.startsWith(prefix)) : path.startsWith(href));
 ---
 
 <header class:list={['site-header', { 'site-header--compact-only': compactOnly }]}>

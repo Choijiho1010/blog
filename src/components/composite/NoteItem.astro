@@ -1,0 +1,111 @@
+---
+/** 조합 부품: 짧은 글 한 편 (날짜 + 카테고리 + 제목 + 본문 자리, compact면 제목까지만) */
+import Tag from '~/components/base/Tag.astro';
+import { categoryLabel, type CategoryId } from '~/data/categories';
+import { formatDate, isoDate } from '~/lib/format';
+import { postUrl } from '~/lib/posts';
+
+interface Props {
+  slug: string;
+  title: string;
+  date: Date;
+  category: CategoryId;
+  isDraft?: boolean;
+  headingLevel?: 2 | 3;
+  compact?: boolean;
+}
+const { slug, title, date, category, isDraft = false, headingLevel = 3, compact = false } = Astro.props;
+const Heading = headingLevel === 2 ? 'h2' : 'h3';
+---
+
+<article class:list={['note-item', { 'note-item--compact': compact }]}>
+  <div class="note-item__top">
+    <time datetime={isoDate(date)}>{formatDate(date)}</time>
+    <Tag variant={category} label={categoryLabel(category)} />
+    {isDraft && <Tag variant="draft" label="Draft" />}
+  </div>
+  <Heading class="note-item__title"><a href={postUrl(slug)}>{title}</a></Heading>
+  {!compact && <div class="note-item__body"><slot /></div>}
+</article>
+
+<style>
+  .note-item {
+    position: relative;
+    padding: 0 0 var(--space-10) var(--space-8);
+  }
+
+  .note-item::before {
+    content: '';
+    position: absolute;
+    left: calc((var(--size-dot) - var(--size-ink)) / 2);
+    top: var(--space-6);
+    bottom: var(--space-1);
+    width: var(--size-ink);
+    border-radius: var(--radius-pill);
+    background: var(--color-line);
+  }
+
+  .note-item::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: var(--space-2-5);
+    width: var(--size-dot);
+    height: var(--size-dot);
+    border-radius: var(--radius-round);
+    background: var(--color-accent-solid);
+  }
+
+  .note-item:last-child {
+    padding-bottom: 0;
+  }
+
+  .note-item--compact {
+    padding-bottom: var(--space-4);
+  }
+
+  .note-item__top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-3);
+    margin-bottom: var(--space-1);
+  }
+
+  time {
+    font-size: var(--text-xs);
+    color: var(--color-text-muted);
+  }
+
+  .note-item__title {
+    margin: 0 0 var(--space-2);
+    font-size: var(--text-lg);
+    font-weight: var(--weight-bold);
+    letter-spacing: var(--tracking-snug);
+    line-height: var(--leading-title);
+  }
+
+  .note-item__title a {
+    display: inline-block;
+    padding-block: var(--space-1);
+  }
+
+  .note-item__title a:hover {
+    color: var(--color-link);
+    text-decoration: underline;
+    text-decoration-thickness: var(--size-ink);
+    text-underline-offset: 0.25em;
+  }
+
+  .note-item--compact .note-item__title {
+    margin-bottom: 0;
+    font-size: var(--text-md);
+  }
+
+  @media (max-width: 639px) {
+    .note-item {
+      padding-left: var(--space-6);
+      padding-bottom: var(--space-8);
+    }
+  }
+</style>

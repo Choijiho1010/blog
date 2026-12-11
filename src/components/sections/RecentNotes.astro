@@ -1,0 +1,19 @@
+---
+/** 섹션: 최근 짧은 글 (홈) */
+import SectionHead from '~/components/base/SectionHead.astro';
+import NoteFeed from '~/components/sections/NoteFeed.astro';
+import { NOTE_LANE } from '~/config/site';
+import type { Post } from '~/lib/posts';
+
+interface Props {
+  notes: Post[];
+  limit?: number;
+  id?: string;
+}
+const { notes, limit = 3, id = 'notes-title' } = Astro.props;
+---
+
+<section class="section" aria-labelledby={id}>
+  <SectionHead id={id} title={NOTE_LANE.label} href={NOTE_LANE.href} />
+  <NoteFeed notes={notes.slice(0, limit)} />
+</section>

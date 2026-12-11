@@ -6,11 +6,14 @@ export type PostEntry = CollectionEntry<'posts'> | CollectionEntry<'drafts'>;
 
 export type Hook = NonNullable<PostEntry['data']['hook']>;
 
+export type PostFormat = PostEntry['data']['format'];
+
 export interface Post {
   slug: string;
   entry: PostEntry;
   data: PostEntry['data'];
   isDraft: boolean;
+  isNote: boolean;
 }
 
 export async function getPosts(): Promise<Post[]> {
@@ -20,14 +23,24 @@ export async function getPosts(): Promise<Post[]> {
     const isDraft = entry.data.draft;
     if (isDraft && !IS_PREVIEW) continue;
     if (entry.data.sample && !INCLUDE_SAMPLES) continue;
-    bySlug.set(entry.id, { slug: entry.id, entry, data: entry.data, isDraft });
+    bySlug.set(entry.id, { slug: entry.id, entry, data: entry.data, isDraft, isNote: entry.data.format === 'note' });
   }
   if (IS_PREVIEW) {
     for (const entry of await getCollection('drafts')) {
-      bySlug.set(entry.id, { slug: entry.id, entry, data: entry.data, isDraft: true });
+      bySlug.set(entry.id, {
+        slug: entry.id,
+        entry,
+        data: entry.data,
+        isDraft: true,
+        isNote: entry.data.format === 'note',
+      });
     }
   }
   return [...bySlug.values()].sort((a, b) => b.data.date.getTime() - a.data.date.getTime());
+}
+
+export function postsOfFormat(posts: Post[], format: PostFormat): Post[] {
+  return posts.filter((p) => p.data.format === format);
 }
 
 export function postsInCategory(posts: Post[], category: CategoryId): Post[] {

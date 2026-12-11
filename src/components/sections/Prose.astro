@@ -1,8 +1,12 @@
 ---
 /** 섹션: 글 본문(Markdown) 타이포그래피 */
+interface Props {
+  size?: 'lg' | 'md';
+}
+const { size = 'lg' } = Astro.props;
 ---
 
-<div class="prose"><slot /></div>
+<div class:list={['prose', { 'prose--md': size === 'md' }]}><slot /></div>
 
 <style>
   .prose {
@@ -13,6 +17,19 @@
 
   .prose :global(:is(p, ul, ol, blockquote, pre, figure, table, hr)) {
     margin: 0 0 var(--space-6);
+  }
+
+  .prose--md {
+    font-size: var(--text-md);
+    line-height: var(--leading-base);
+  }
+
+  .prose--md :global(:is(p, ul, ol, blockquote, pre, figure, table, hr)) {
+    margin-bottom: var(--space-4);
+  }
+
+  .prose--md > :global(:last-child) {
+    margin-bottom: 0;
   }
 
   .prose :global(h2) {

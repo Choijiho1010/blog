@@ -4,13 +4,16 @@ import ExperienceSection from '~/components/sections/ExperienceSection.astro';
 import FeaturedPost from '~/components/sections/FeaturedPost.astro';
 import HomeIntro from '~/components/sections/HomeIntro.astro';
 import ProjectsSection from '~/components/sections/ProjectsSection.astro';
+import RecentNotes from '~/components/sections/RecentNotes.astro';
 import RecentPosts from '~/components/sections/RecentPosts.astro';
 import { EXPERIENCE } from '~/data/experience';
 import { PROJECTS } from '~/data/projects';
 import HomeLayout from '~/layouts/HomeLayout.astro';
-import { getPosts } from '~/lib/posts';
+import { getPosts, postsOfFormat } from '~/lib/posts';
 
-const posts = await getPosts();
+const all = await getPosts();
+const posts = postsOfFormat(all, 'post');
+const notes = postsOfFormat(all, 'note');
 const featuredPost = posts.find((post) => post.data.hook);
 const featuredProjects = PROJECTS.filter((p) => p.featured).slice(0, 2);
 ---
@@ -18,7 +21,8 @@ const featuredProjects = PROJECTS.filter((p) => p.featured).slice(0, 2);
 <HomeLayout>
   {featuredPost && <FeaturedPost post={featuredPost} isLatest={featuredPost === posts[0]} />}
   <HomeIntro />
-  <RecentPosts posts={posts} />
+  {notes.length > 0 && <RecentNotes notes={notes} />}
+  {(posts.length > 0 || notes.length === 0) && <RecentPosts posts={posts} />}
   <ProjectsSection projects={featuredProjects} />
   <ExperienceSection jobs={EXPERIENCE} variant="summary" />
 </HomeLayout>

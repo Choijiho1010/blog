@@ -10,14 +10,16 @@ import HookMedia from '~/components/sections/HookMedia.astro';
 import Prose from '~/components/sections/Prose.astro';
 import PageLayout from '~/layouts/PageLayout.astro';
 import { readingMinutes } from '~/lib/format';
-import { getPosts } from '~/lib/posts';
+import { getPosts, postsOfFormat } from '~/lib/posts';
 import { blogPostingLd } from '~/lib/seo';
 
 export const getStaticPaths = (async () => {
   const posts = await getPosts();
-  return posts.map((post, i) => {
-    const older = posts[i + 1];
-    const newer = posts[i - 1];
+  return posts.map((post) => {
+    const sameFormat = postsOfFormat(posts, post.data.format);
+    const i = sameFormat.indexOf(post);
+    const older = sameFormat[i + 1];
+    const newer = sameFormat[i - 1];
     return {
       params: { slug: post.slug },
       props: {
@@ -56,6 +58,7 @@ const jsonLd = blogPostingLd({ ...data, canonical: new URL(Astro.url.pathname, s
       tags={data.tags}
       minutes={minutes}
       isDraft={post.isDraft}
+      isNote={post.isNote}
     />
     {data.hook && <HookMedia hook={data.hook} slug={post.slug} />}
     {data.repo && <ArticleCode repo={data.repo} position="start" />}
