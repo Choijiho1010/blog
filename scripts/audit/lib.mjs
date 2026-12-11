@@ -250,6 +250,11 @@ export function checkSiteLd(pages, site) {
   return issues;
 }
 
+function seoulDay(value) {
+  const time = Date.parse(value);
+  return Number.isNaN(time) ? '' : new Date(time + 9 * 60 * 60 * 1000).toISOString().slice(0, 10);
+}
+
 /**
  * @param {{ loc: string, lastmod?: string }[]} entries
  * @param {{ path: string, doc: any }[]} pages
@@ -272,7 +277,7 @@ export function checkSitemap(entries, pages, site, ctx) {
     if (page && pageInfo(page.doc).ogType === 'article') {
       const modified = meta(page.doc, 'article:modified_time') ?? '';
       if (!lastmod) fail(`글 주소에 lastmod가 없다: ${path}`);
-      else if (modified.slice(0, 10) !== lastmod.slice(0, 10)) fail(`lastmod(${lastmod})가 글 수정일(${modified})과 다르다: ${path}`);
+      else if (seoulDay(modified) !== seoulDay(lastmod)) fail(`lastmod(${lastmod})가 글 수정일(${modified})과 다르다: ${path}`);
     }
   }
   for (const p of pages) {
