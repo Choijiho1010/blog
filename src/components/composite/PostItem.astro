@@ -1,7 +1,8 @@
 ---
-/** 조합 부품: 글 목록의 한 줄 (Tag + 날짜 + 제목 + 요약 + 표지) */
+/** 조합 부품: 글 목록의 한 줄 (Tag + 날짜 + 제목 + 요약 + 표지). 짧은 글은 표지 없이 작게 */
 import Tag from '~/components/base/Tag.astro';
 import PostCover from '~/components/composite/PostCover.astro';
+import { NOTE_LANE } from '~/config/site';
 import { categoryLabel, type CategoryId } from '~/data/categories';
 import { formatDate, isoDate } from '~/lib/format';
 import { postUrl, type Hook } from '~/lib/posts';
@@ -14,23 +15,25 @@ interface Props {
   category: CategoryId;
   hook?: Hook;
   isDraft?: boolean;
+  isNote?: boolean;
   headingLevel?: 2 | 3;
 }
-const { slug, title, description, date, category, hook, isDraft = false, headingLevel = 3 } = Astro.props;
+const { slug, title, description, date, category, hook, isDraft = false, isNote = false, headingLevel = 3 } = Astro.props;
 const Heading = headingLevel === 2 ? 'h2' : 'h3';
 ---
 
-<article class="post-item">
+<article class:list={['post-item', { 'post-item--note': isNote }]}>
   <div class="post-item__text">
     <div class="post-item__top">
       <Tag variant={category} label={categoryLabel(category)} />
+      {isNote && <Tag variant="note" label={NOTE_LANE.tag} />}
       {isDraft && <Tag variant="draft" label="Draft" />}
       <time datetime={isoDate(date)}>{formatDate(date)}</time>
     </div>
     <Heading class="post-item__title"><a href={postUrl(slug)}>{title}</a></Heading>
     <p>{description}</p>
   </div>
-  <PostCover title={title} hook={hook} />
+  {!isNote && <PostCover title={title} hook={hook} />}
 </article>
 
 <style>
@@ -74,6 +77,10 @@ const Heading = headingLevel === 2 ? 'h2' : 'h3';
     font-weight: var(--weight-bold);
     letter-spacing: var(--tracking-snug);
     line-height: var(--leading-title);
+  }
+
+  .post-item--note .post-item__title {
+    font-size: var(--text-lg);
   }
 
   .post-item__title a::after {

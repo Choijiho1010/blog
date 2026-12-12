@@ -1,0 +1,96 @@
+---
+/** 섹션: 짧은 글 목록 — 짧으면 본문째, 길면 요약과 링크만, 오래된 글은 제목만 보여 준다 */
+import { render } from 'astro:content';
+import NoteItem from '~/components/composite/NoteItem.astro';
+import Prose from '~/components/sections/Prose.astro';
+import { formatMonth, isoDate } from '~/lib/format';
+import { showsInFull } from '~/lib/notes';
+import { postUrl, type Post } from '~/lib/posts';
+
+interface Props {
+  notes: Post[];
+  groupByMonth?: boolean;
+  showCount?: boolean;
+  emptyText?: string;
+  fullLimit?: number;
+}
+const { notes, groupByMonth = false, showCount = false, emptyText = '아직 짧은 글이 없다.', fullLimit = Infinity } = Astro.props;
+
+const items = await Promise.all(
+  notes.map(async (note, index) => ({
+    note,
+    month: isoDate(note.data.date).slice(0, 7),
+    compact: index >= fullLimit,
+    Content: index < fullLimit && showsInFull(note.entry.body ?? '') ? (await render(note.entry)).Content : undefined,
+  })),
+);
+const months = groupByMonth
+  ? [...new Set(items.map((item) => item.month))].map((month) => {
+      const group = items.filter((item) => item.month === month);
+      return { month, label: formatMonth(group[0]!.note.data.date), items: group };
+    })
+  : [{ month: '', label: '', items }];
+const headingLevel = groupByMonth ? 3 : 2;
+---
+
+{showCount && notes.length > 0 && <p class="note-feed__count">짧게 남기는 기록이다. 지금까지 {notes.length}편을 썼다.</p>}
+{notes.length === 0 && <p class="note-feed__empty">{emptyText}</p>}
+{
+  months.map((group) => (
+    <div class:list={['note-feed', { 'note-feed--month': groupByMonth }]}>
+      {groupByMonth && <h2 id={`month-${group.month}`}>{group.label}</h2>}
+      {group.items.map(({ note, Content, compact }) => (
+        <NoteItem
+          slug={note.slug}
+          title={note.data.title}
+          date={note.data.date}
+          category={note.data.category}
+          isDraft={note.isDraft}
+          headingLevel={headingLevel}
+          compact={compact}
+        >
+          {!compact && (
+            <Prose size="md">
+              {Content ? (
+                <Content />
+              ) : (
+                <Fragment>
+                  <p>{note.data.description}</p>
+                  <p>
+                    <a href={postUrl(note.slug)}>
+                      <span lang="en">Read more</span>
+                      <span class="visually-hidden"> “{note.data.title}”</span>
+                    </a>
+                  </p>
+                </Fragment>
+              )}
+            </Prose>
+          )}
+        </NoteItem>
+      ))}
+    </div>
+  ))
+}
+
+<style>
+  .note-feed__count,
+  .note-feed__empty {
+    color: var(--color-text-muted);
+  }
+
+  .note-feed__count {
+    margin: 0 0 var(--space-8);
+    font-size: var(--text-sm);
+  }
+
+  .note-feed--month {
+    margin-bottom: var(--space-12);
+  }
+
+  .note-feed--month h2 {
+    margin: 0 0 var(--space-4);
+    font-size: var(--text-sm);
+    font-weight: var(--weight-bold);
+    color: var(--color-text-muted);
+  }
+</style>

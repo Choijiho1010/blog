@@ -22,6 +22,8 @@ export const NAV = [
   { label: 'About', href: '/about/' },
 ] as const;
 
+export const NOTE_LANE = { label: 'Log', tag: 'Log', href: '/log/' } as const;
+
 export const LINKS = {
   resume: '',
   github: 'https://github.com/Choijiho1010',

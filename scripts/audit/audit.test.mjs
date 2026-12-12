@@ -117,6 +117,13 @@ describe('사이트 검사', () => {
     assert.match(messages[2], /\/about\//);
   });
 
+  test('sitemap: lastmod 표기가 달라도 한국 시간으로 같은 날이면 통과한다', () => {
+    const pages = [{ path: '/posts/a/', doc: parseHtml(postHtml()) }];
+    const xml = parseXml(`<urlset><url><loc>${SITE}/posts/a/</loc><lastmod>2026-12-04T23:10:00.000Z</lastmod></url></urlset>`);
+    const issues = checkSitemap(sitemapEntries(xml), pages, SITE, { exists: () => true });
+    assert.deepEqual(issues, []);
+  });
+
   test('RSS: self 링크, RFC 822 날짜, guid를 본다', () => {
     const good = `<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel><title>지호</title><link>${SITE}/</link><description>d</description><language>ko</language>
 <atom:link href="${SITE}/rss.xml" rel="self" type="application/rss+xml"/>

@@ -3,6 +3,7 @@ title: 비 오는 날, 읽다 만 책
 description: 나가려던 계획을 접고 하루 종일 집에 있었다. 앞 내용이 기억나지 않아서 결국 처음부터 다시 읽었다.
 date: 2026-12-01
 category: diary
+format: note
 tags: [reading]
 sample: true
 ---

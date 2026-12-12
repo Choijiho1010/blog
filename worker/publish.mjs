@@ -1,17 +1,28 @@
-/** 공개: 초안을 블로그 저장소에 넣는 PR을 만들고 자동 머지를 건다 */
+/** 공개: 초안을 블로그 저장소에 넣는 PR을 만들고 자동 머지를 건다. 새 글의 날짜는 누른 시각으로 적는다 */
 
 export const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const API = 'https://api.github.com';
 
-export function prepareMarkdown(markdown) {
+export function prepareMarkdown(markdown, { date } = {}) {
   const text = markdown.replace(/\r\n/g, '\n');
   const m = text.match(/^---\n([\s\S]*?)\n---\n?/);
   if (!m) throw new Error('머리말(---)이 없다');
-  const front = m[1]
-    .split('\n')
-    .filter((line) => !/^(draft|sample):\s*(true|false)\s*$/.test(line))
-    .join('\n');
-  return `---\n${front}\n---\n${text.slice(m[0].length)}`;
+  const lines = m[1].split('\n').filter((line) => !/^(draft|sample):\s*(true|false)\s*$/.test(line));
+  if (date) {
+    const at = lines.findIndex((line) => /^date:/.test(line));
+    if (at === -1) lines.push(`date: ${date}`);
+    else lines[at] = `date: ${date}`;
+  }
+  return `---\n${lines.join('\n')}\n---\n${text.slice(m[0].length)}`;
+}
+
+export function dateOf(markdown) {
+  const front = markdown.replace(/\r\n/g, '\n').match(/^---\n([\s\S]*?)\n---/);
+  return front?.[1].match(/^date:\s*(\S.*)$/m)?.[1].trim();
+}
+
+export function seoulStamp(date) {
+  return `${new Date(date.getTime() + 9 * 60 * 60 * 1000).toISOString().slice(0, 19)}+09:00`;
 }
 
 export function titleOf(markdown) {
@@ -24,6 +35,19 @@ export function utf8ToBase64(text) {
   let binary = '';
   for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
   return btoa(binary);
+}
+
+export function base64ToUtf8(text) {
+  const binary = atob(text.replace(/\s/g, ''));
+  return new TextDecoder().decode(Uint8Array.from(binary, (ch) => ch.charCodeAt(0)));
+}
+
+function publishedDate(file) {
+  try {
+    return typeof file?.content === 'string' ? dateOf(base64ToUtf8(file.content)) : undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 const HEADER_MAX = 100;
@@ -50,13 +74,13 @@ export async function publish({ slug, markdown, env, by = 'unknown', fetchImpl =
   const repo = env.GITHUB_REPO;
   const base = env.GITHUB_BASE || 'main';
   if (!repo || !/^[\w.-]+\/[\w.-]+$/.test(repo)) throw new PublishError(500, 'GITHUB_REPO 설정이 틀렸다');
-  const body = prepareMarkdown(markdown);
-  const title = titleOf(body) ?? slug;
+  const draft = prepareMarkdown(markdown);
+  const title = titleOf(draft) ?? slug;
   const path = `src/content/posts/${slug}.md`;
   const branch = `publish/${slug}-${stamp(now)}`;
 
   if (env.DRY_RUN === '1') {
-    return { ok: true, dryRun: true, repo, base, branch, path, title, bytes: new TextEncoder().encode(body).length };
+    return { ok: true, dryRun: true, repo, base, branch, path, title, bytes: new TextEncoder().encode(draft).length };
   }
   if (!env.GITHUB_TOKEN) throw new PublishError(500, 'GITHUB_TOKEN(Worker secret)이 없다');
 
@@ -84,6 +108,7 @@ export async function publish({ slug, markdown, env, by = 'unknown', fetchImpl =
 
   const existing = await gh('GET', `/repos/${repo}/contents/${path}?ref=${encodeURIComponent(base)}`, undefined, [200, 404]);
   const mode = existing.status === 200 ? 'update' : 'new';
+  const body = prepareMarkdown(markdown, { date: mode === 'update' ? publishedDate(existing.data) : seoulStamp(now) });
   const subject = commitTitle(mode, title);
   await gh('PUT', `/repos/${repo}/contents/${path}`, {
     message: subject,
@@ -111,7 +136,7 @@ export async function publish({ slug, markdown, env, by = 'unknown', fetchImpl =
     warning = `Auto-merge off: ${error.message}`;
   }
 
-  return { ok: true, mode, branch, path, prUrl: pr.data.html_url, prNumber: pr.data.number, autoMerge: !warning, warning };
+  return { ok: true, mode, branch, path, date: dateOf(body), prUrl: pr.data.html_url, prNumber: pr.data.number, autoMerge: !warning, warning };
 }
 
 export class PublishError extends Error {

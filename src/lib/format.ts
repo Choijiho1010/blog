@@ -10,6 +10,16 @@ export function formatDate(date: Date): string {
   return dateFormatter.format(date);
 }
 
+const monthFormatter = new Intl.DateTimeFormat('ko-KR', {
+  year: 'numeric',
+  month: 'long',
+  timeZone: 'Asia/Seoul',
+});
+
+export function formatMonth(date: Date): string {
+  return monthFormatter.format(date);
+}
+
 export function isoDate(date: Date): string {
   const parts = new Intl.DateTimeFormat('en-CA', {
     year: 'numeric',

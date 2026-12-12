@@ -9,6 +9,7 @@ export interface ReviewItem {
   description: string;
   date: Date;
   category: CategoryId;
+  isNote: boolean;
   mode: 'new' | 'update';
   filePath: string;
 }
@@ -25,6 +26,7 @@ export async function getReviewItems(): Promise<ReviewItem[]> {
       description: d.data.description,
       date: d.data.date,
       category: d.data.category,
+      isNote: d.data.format === 'note',
       mode: published.has(d.id) ? ('update' as const) : ('new' as const),
       filePath: d.filePath,
     }))

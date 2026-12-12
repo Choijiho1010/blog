@@ -1,6 +1,7 @@
 ---
 /** 조합 부품: 검토할 초안 한 줄 + Publish 버튼 */
 import Tag from '~/components/base/Tag.astro';
+import { NOTE_LANE } from '~/config/site';
 import { categoryLabel } from '~/data/categories';
 import { formatDate, isoDate } from '~/lib/format';
 import { postUrl } from '~/lib/posts';
@@ -16,8 +17,9 @@ const statusId = `publish-status-${item.slug}`;
 <li class="review-item">
   <div class="review-item__top">
     <Tag variant={item.category} label={categoryLabel(item.category)} />
+    {item.isNote && <Tag variant="note" label={NOTE_LANE.tag} />}
     <Tag variant="draft" label={item.mode === 'update' ? 'Update' : 'New'} />
-    <time datetime={isoDate(item.date)}>{formatDate(item.date)}</time>
+    {item.mode === 'update' && <time datetime={isoDate(item.date)}>{formatDate(item.date)}</time>}
   </div>
   <h2 class="review-item__title"><a href={postUrl(item.slug)}>{item.title}</a></h2>
   <p class="review-item__desc">{item.description}</p>

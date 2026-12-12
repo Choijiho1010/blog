@@ -2,7 +2,7 @@
 /** 섹션: 글 머리 — 돌아가기, 제목, 카테고리·날짜·읽는 시간, 태그 */
 import Tag from '~/components/base/Tag.astro';
 import TagList from '~/components/composite/TagList.astro';
-import { SITE } from '~/config/site';
+import { NOTE_LANE, SITE } from '~/config/site';
 import { categoryLabel, type CategoryId } from '~/data/categories';
 import { formatDate, isoDate } from '~/lib/format';
 import { transitionName } from '~/lib/posts';
@@ -16,15 +16,18 @@ interface Props {
   tags: string[];
   minutes: number;
   isDraft: boolean;
+  isNote?: boolean;
 }
-const { slug, title, date, updated, category, tags, minutes, isDraft } = Astro.props;
+const { slug, title, date, updated, category, tags, minutes, isDraft, isNote = false } = Astro.props;
+const back = isNote ? NOTE_LANE : { href: '/posts/', label: 'Posts' };
 ---
 
 <header class="article-header">
-  <a class="article-header__back" href="/posts/" lang="en">← Posts</a>
+  <a class="article-header__back" href={back.href} lang="en">← {back.label}</a>
   <h1 style={`view-transition-name: ${transitionName('title', slug)}`}>{title}</h1>
   <div class="article-header__meta">
     <Tag variant={category} label={categoryLabel(category)} href={`/categories/${category}/`} />
+    {isNote && <Tag variant="note" label={NOTE_LANE.tag} href={NOTE_LANE.href} />}
     {isDraft && <Tag variant="draft" label="Draft" />}
     <a class="article-header__author" href="/about/" rel="author">{SITE.name}</a>
     <time datetime={isoDate(date)}>{formatDate(date)}</time>

@@ -7,8 +7,9 @@ interface Props {
   posts: Post[];
   groupByYear?: boolean;
   emptyText?: string;
+  emptyLink?: { label: string; href: string };
 }
-const { posts, groupByYear = false, emptyText = '아직 글이 없다.' } = Astro.props;
+const { posts, groupByYear = false, emptyText = '아직 글이 없다.', emptyLink } = Astro.props;
 const years = groupByYear
   ? [...new Set(posts.map((p) => p.data.date.getFullYear()))].map((year) => ({
       year,
@@ -17,7 +18,18 @@ const years = groupByYear
   : [];
 ---
 
-{posts.length === 0 && <p class="post-list__empty">{emptyText}</p>}
+{
+  posts.length === 0 && (
+    <p class="post-list__empty">
+      {emptyText}
+      {emptyLink && (
+        <a href={emptyLink.href} lang="en">
+          {emptyLink.label}
+        </a>
+      )}
+    </p>
+  )
+}
 {
   groupByYear
     ? years.map((group) => (
@@ -32,6 +44,7 @@ const years = groupByYear
               category={p.data.category}
               hook={p.data.hook}
               isDraft={p.isDraft}
+              isNote={p.isNote}
             />
           ))}
         </section>
@@ -45,6 +58,7 @@ const years = groupByYear
           category={p.data.category}
           hook={p.data.hook}
           isDraft={p.isDraft}
+          isNote={p.isNote}
         />
       ))
 }
@@ -52,6 +66,15 @@ const years = groupByYear
 <style>
   .post-list__empty {
     color: var(--color-text-muted);
+  }
+
+  .post-list__empty a {
+    margin-left: var(--space-1);
+    color: var(--color-link);
+    font-weight: var(--weight-bold);
+    text-decoration: underline;
+    text-decoration-thickness: var(--size-ink);
+    text-underline-offset: 0.25em;
   }
 
   .post-list__year {

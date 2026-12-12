@@ -10,6 +10,7 @@ const postSchema = z.object({
   date: z.coerce.date(),
   updated: z.coerce.date().optional(),
   category: z.enum(CATEGORY_IDS),
+  format: z.enum(['post', 'note']).default('post'),
   tags: z.array(z.string().regex(TAG_PATTERN, '태그는 영어 소문자 kebab-case로 쓴다')).default([]),
   repo: z
     .string()

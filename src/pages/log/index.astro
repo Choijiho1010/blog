@@ -1,0 +1,15 @@
+---
+/** 짧은 글 목록 */
+import SectionHead from '~/components/base/SectionHead.astro';
+import NoteFeed from '~/components/sections/NoteFeed.astro';
+import { NOTE_LANE } from '~/config/site';
+import PageLayout from '~/layouts/PageLayout.astro';
+import { getPosts, postsOfFormat } from '~/lib/posts';
+
+const notes = postsOfFormat(await getPosts(), 'note');
+---
+
+<PageLayout title={NOTE_LANE.label} description="짧게 남기는 기록">
+  <SectionHead title={NOTE_LANE.label} level={1} href="/posts/" linkLabel="Posts" linkContext="" />
+  <NoteFeed notes={notes} groupByMonth showCount fullLimit={10} />
+</PageLayout>
