@@ -20,13 +20,15 @@ import {
   toKey,
   writeSizes,
 } from './lib.mjs';
+import { readUsage, usageLines } from './usage.mjs';
 
 const USAGE = `사용법:
   img add <slug> <파일…> [--max-width ${DEFAULTS.maxWidth}] [--quality ${DEFAULTS.quality}] [--dry-run]
   img ls [slug]
   img replace <주소|키> <파일> [--dry-run]
   img rm <주소|키> [--force] [--dry-run]
-  img orphans [--delete --yes] [--dry-run]`;
+  img orphans [--delete --yes] [--dry-run]
+  img usage`;
 
 const ENV_KEYS = ['R2_ACCOUNT_ID', 'R2_ACCESS_KEY_ID', 'R2_SECRET_ACCESS_KEY', 'R2_BUCKET', 'R2_PUBLIC_URL'];
 
@@ -45,6 +47,7 @@ export function contextFromEnv(env = process.env, { needStore = true } = {}) {
       : undefined,
     contentDirs: ['src/content/posts', env.DRAFTS_DIR ?? '../drafts'],
     sizesFile: 'src/data/image-sizes.json',
+    usage: needStore ? { accountId: env.R2_ACCOUNT_ID, bucket: env.R2_BUCKET, token: env.CF_ANALYTICS_TOKEN } : undefined,
   };
 }
 
@@ -104,6 +107,18 @@ export async function run(argv, ctx) {
     return { key, url, contentType: prepared.contentType };
   }
 
+  async function reportUsage() {
+    if (dryRun || !ctx.usage) return true;
+    try {
+      const usage = await readUsage({ store: ctx.store, ...ctx.usage });
+      log(`\n${usageLines(usage).join('\n')}`);
+      return true;
+    } catch (error) {
+      log(`\nR2 사용량 확인 실패: ${error.message}`);
+      return false;
+    }
+  }
+
   try {
     switch (command) {
       case 'add': {
@@ -116,6 +131,7 @@ export async function run(argv, ctx) {
         }
         log('\n글에 붙일 Markdown:');
         for (const line of lines) log(line);
+        await reportUsage();
         return 0;
       }
       case 'ls': {
@@ -146,6 +162,7 @@ export async function run(argv, ctx) {
         if (!dryRun) await ctx.store.delete(oldKey);
         dropSize(oldUrl);
         log(`${tag}지움 ${oldKey}`);
+        await reportUsage();
         return 0;
       }
       case 'rm': {
@@ -182,6 +199,8 @@ export async function run(argv, ctx) {
         }
         return 0;
       }
+      case 'usage':
+        return (await reportUsage()) ? 0 : 1;
       default:
         log(`모르는 명령: ${command}\n${USAGE}`);
         return 1;
