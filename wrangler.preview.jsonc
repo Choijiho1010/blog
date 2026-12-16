@@ -16,8 +16,8 @@
   "vars": {
     "GITHUB_REPO": "Choijiho1010/blog",
     "GITHUB_BASE": "main",
-    "ACCESS_TEAM_DOMAIN": "",
-    "ACCESS_AUD": "",
+    "ACCESS_TEAM_DOMAIN": "wispy-band-9575.cloudflareaccess.com",
+    "ACCESS_AUD": "2db302bc3c07f2a98fd56c5c3b0e7d9a05adb92a8d91cdeb997d0da0a8e7079a",
     "ALLOWED_EMAILS": "",
     "DRY_RUN": "0"
   },

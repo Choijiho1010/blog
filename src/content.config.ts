@@ -22,11 +22,12 @@ const postSchema = z.object({
       z.object({ type: z.literal('longform'), youtubeId: z.string().min(1), title: z.string().min(1) }),
       z.object({
         type: z.literal('comic'),
-        title: z.string().min(1),
+        title: z.string().min(1).optional(),
         panels: z.array(z.object({ src: z.string().min(1), alt: z.string().min(1) })).min(1).max(12),
       }),
     ])
     .optional(),
+  pinned: z.boolean().default(false),
   draft: z.boolean().default(false),
   sample: z.boolean().default(false),
 });

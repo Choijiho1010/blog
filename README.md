@@ -95,6 +95,7 @@ npx wrangler secret put GITHUB_TOKEN -c wrangler.preview.jsonc
 
 - `GITHUB_TOKEN`은 이 저장소 하나에만 Contents·Pull requests 쓰기 권한을 준 fine-grained 토큰입니다.
 - 글 이미지(`npm run img`)를 쓰려면 `.env.example`을 `.env`로 복사해 채웁니다. R2 API 토큰은 그 버킷의 Object Read & Write 권한만 줍니다.
+- `CF_ANALYTICS_TOKEN`은 R2 사용량 조회용 토큰입니다. Cloudflare API 토큰의 Custom token에서 Account → Account Analytics → Read 권한만 줍니다. 그림을 올리거나 바꾸면 사용량을 무료 한도와 비교해 출력하고, `npm run img -- usage`로 따로 볼 수 있습니다.
 - `npm run brand`는 이 컴퓨터의 한글 글꼴(macOS: Apple SD Gothic Neo)로 그립니다. CI에는 한글 글꼴이 없을 수 있어서 빌드 때 만들지 않고, 결과 PNG를 커밋합니다.
 
 ## 라이선스

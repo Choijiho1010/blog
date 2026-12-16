@@ -1,5 +1,6 @@
 ---
 /** 조합 부품: Now 상자 */
+import Copy from '~/components/base/Copy.astro';
 import { formatDate, isoDate } from '~/lib/format';
 
 interface Props {
@@ -14,7 +15,7 @@ const date = new Date(`${updated}T00:00:00+09:00`);
 <section class="now" aria-labelledby={id}>
   <h2 id={id} lang="en">Now</h2>
   <ul>
-    {items.map((item) => <li>{item}</li>)}
+    {items.map((item) => <li><Copy text={item} /></li>)}
   </ul>
   <p class="now__updated"><span lang="en">Updated</span> <time datetime={isoDate(date)}>{formatDate(date)}</time></p>
 </section>

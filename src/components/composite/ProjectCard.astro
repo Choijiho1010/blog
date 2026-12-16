@@ -1,5 +1,6 @@
 ---
 /** 조합 부품: 프로젝트 카드 */
+import Copy from '~/components/base/Copy.astro';
 import type { Project } from '~/data/projects';
 
 interface Props {
@@ -15,7 +16,7 @@ const Heading = headingLevel === 2 ? 'h2' : 'h3';
     <b>{project.mark}</b>
   </div>
   <Heading class="project__title"><a href={project.href}>{project.name}</a></Heading>
-  <p>{project.description}</p>
+  <p><Copy text={project.description} /></p>
 </article>
 
 <style>

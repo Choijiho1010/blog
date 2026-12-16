@@ -1,0 +1,88 @@
+---
+/** 섹션: 홈 맨 위에 고정한 블로그 소개 글 — 캐릭터와 제목 */
+import Copy from '~/components/base/Copy.astro';
+import Character from '~/components/composite/Character.astro';
+import { TBD } from '~/data/placeholder';
+import { CHARACTER, PROFILE } from '~/data/profile';
+import { postUrl, type Post } from '~/lib/posts';
+
+interface Props {
+  post?: Post;
+}
+const { post } = Astro.props;
+---
+
+<section class="section blog-intro" aria-labelledby="blog-intro-title">
+  {CHARACTER && <Character src={CHARACTER} alt={PROFILE.characterAlt} size="xs" />}
+  <div class="blog-intro__text">
+    <p class="blog-intro__label" lang="en">Pinned</p>
+    {
+      post ? (
+        <>
+          <h2 id="blog-intro-title">
+            <a href={postUrl(post.slug)}>{post.data.title}</a>
+          </h2>
+          <p class="blog-intro__desc">{post.data.description}</p>
+        </>
+      ) : (
+        <h2 id="blog-intro-title"><Copy text={TBD} /></h2>
+      )
+    }
+  </div>
+</section>
+
+<style>
+  .blog-intro {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: var(--space-5);
+    padding: var(--space-3) var(--space-5) var(--space-3) var(--space-3);
+    border: var(--size-hairline) solid var(--color-line);
+    border-radius: var(--radius-md);
+  }
+
+  .blog-intro__text {
+    display: grid;
+    gap: var(--space-1);
+    min-width: 0;
+  }
+
+  .blog-intro__label {
+    margin: 0;
+    font-size: var(--text-2xs);
+    font-weight: var(--weight-bold);
+    color: var(--color-text-muted);
+  }
+
+  h2 {
+    margin: 0;
+    font-size: var(--text-lg);
+    font-weight: var(--weight-bold);
+    line-height: var(--leading-title);
+  }
+
+  h2 a:hover {
+    color: var(--color-link);
+  }
+
+  .blog-intro__desc {
+    margin: 0;
+    overflow: hidden;
+    font-size: var(--text-sm);
+    color: var(--color-text-muted);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  @media (max-width: 639px) {
+    .blog-intro {
+      gap: var(--space-4);
+      padding: var(--space-3);
+    }
+
+    h2 {
+      font-size: var(--text-md);
+    }
+  }
+</style>

@@ -1,12 +1,13 @@
 ---
 /** 섹션: 홈 소개 — 첫 문단과 Now 상자 */
+import Copy from '~/components/base/Copy.astro';
 import NowBox from '~/components/composite/NowBox.astro';
 import { NOW } from '~/data/now';
 import { PROFILE } from '~/data/profile';
 ---
 
 <div class="section home-intro">
-  <p>{PROFILE.homeIntro}</p>
+  <p><Copy text={PROFILE.homeIntro} /></p>
   <NowBox items={NOW.items} updated={NOW.updated} />
 </div>
 

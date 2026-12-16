@@ -29,7 +29,7 @@ const back = isNote ? NOTE_LANE : { href: '/posts/', label: 'Posts' };
     <Tag variant={category} label={categoryLabel(category)} href={`/categories/${category}/`} />
     {isNote && <Tag variant="note" label={NOTE_LANE.tag} href={NOTE_LANE.href} />}
     {isDraft && <Tag variant="draft" label="Draft" />}
-    <a class="article-header__author" href="/about/" rel="author">{SITE.name}</a>
+    <a class="article-header__author" href="/about/" rel="author" lang="en">{SITE.nickname}</a>
     <time datetime={isoDate(date)}>{formatDate(date)}</time>
     <span>{minutes}분</span>
     {updated && <span><span lang="en">Updated</span> <time datetime={isoDate(updated)}>{formatDate(updated)}</time></span>}

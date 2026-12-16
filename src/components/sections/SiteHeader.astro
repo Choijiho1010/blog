@@ -3,24 +3,15 @@
 import ThemeToggle from '~/components/base/ThemeToggle.astro';
 import { NAV, NOTE_LANE, SITE } from '~/config/site';
 
-interface Props {
-  compactOnly?: boolean;
-}
-const { compactOnly = false } = Astro.props;
 const path = Astro.url.pathname;
 const postPaths = ['/posts/', NOTE_LANE.href, '/categories/', '/tags/'];
 const isCurrent = (href: string) => (href === '/posts/' ? postPaths.some((prefix) => path.startsWith(prefix)) : path.startsWith(href));
 ---
 
-<header class:list={['site-header', { 'site-header--compact-only': compactOnly }]}>
+<header class="site-header">
   <div class="site-header__inner">
-    <a class="site-header__logo" href="/">{SITE.name}</a>
+    <a class="site-header__logo" href="/" lang="en">{SITE.nickname}</a>
     <div class="site-header__end">
-      {
-        compactOnly && (
-          <Fragment set:html="<!-- [html-validate-disable-next unique-landmark: 홈에서는 1023px 이하에서만 보이고, 그때 왼쪽 칸 메뉴는 숨는다] -->" />
-        )
-      }
       <nav aria-label="Main" lang="en">
         <ul>
           {
@@ -101,12 +92,6 @@ const isCurrent = (href: string) => (href === '/posts/' ? postPaths.some((prefix
 
   nav a[aria-current='page'] {
     color: var(--color-link);
-  }
-
-  @media (min-width: 1024px) {
-    .site-header--compact-only {
-      display: none;
-    }
   }
 
   @media (max-width: 1023px) {

@@ -1,5 +1,6 @@
 ---
 /** 조합 부품: 기간 + 제목 + 설명 한 줄 (Activities, Education) */
+import Copy from '~/components/base/Copy.astro';
 import type { Row } from '~/data/activities';
 
 interface Props {
@@ -11,7 +12,7 @@ const { row } = Astro.props;
 <li class="row">
   <div class="row__when">{row.period}</div>
   <div>
-    {row.href ? <a class="row__title" href={row.href}>{row.title}</a> : <span class="row__title">{row.title}</span>}
+    {row.href ? <a class="row__title" href={row.href}>{row.title}</a> : <span class="row__title"><Copy text={row.title} /></span>}
     <span class="row__detail">{row.detail}</span>
   </div>
 </li>

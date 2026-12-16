@@ -3,7 +3,7 @@
 interface Props {
   src?: string;
   alt: string;
-  size?: 'md' | 'sm';
+  size?: 'md' | 'sm' | 'xs';
 }
 const { src, alt, size = 'md' } = Astro.props;
 ---
@@ -24,6 +24,10 @@ const { src, alt, size = 'md' } = Astro.props;
 
   .character--sm {
     width: var(--size-avatar-sm);
+  }
+
+  .character--xs {
+    width: var(--size-avatar-xs);
   }
 
   .character::before {

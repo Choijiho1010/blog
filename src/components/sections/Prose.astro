@@ -16,7 +16,11 @@ const { size = 'lg' } = Astro.props;
   }
 
   .prose :global(:is(p, ul, ol, blockquote, pre, figure, table, hr)) {
-    margin: 0 0 var(--space-6);
+    margin: 0 0 var(--space-8);
+  }
+
+  .prose :global(p) {
+    text-wrap: pretty;
   }
 
   .prose--md {
@@ -33,7 +37,7 @@ const { size = 'lg' } = Astro.props;
   }
 
   .prose :global(h2) {
-    margin: var(--space-12) 0 var(--space-4);
+    margin: var(--space-16) 0 var(--space-4);
     font-size: var(--text-2xl);
     font-weight: var(--weight-black);
     letter-spacing: var(--tracking-tight);
@@ -41,11 +45,15 @@ const { size = 'lg' } = Astro.props;
   }
 
   .prose :global(h3) {
-    margin: var(--space-10) 0 var(--space-3);
+    margin: var(--space-12) 0 var(--space-3);
     font-size: var(--text-xl);
     font-weight: var(--weight-bold);
     letter-spacing: var(--tracking-snug);
     line-height: var(--leading-title);
+  }
+
+  .prose :global(:is(h2, h3)) {
+    text-wrap: balance;
   }
 
   .prose :global(:is(h2, h3) + :is(h2, h3)) {
@@ -103,13 +111,33 @@ const { size = 'lg' } = Astro.props;
 
   .prose :global(blockquote) {
     padding: var(--space-5) var(--space-6);
-    border-radius: var(--radius-md);
+    border-left: var(--size-ink) solid var(--color-accent-solid);
+    border-radius: 0 var(--radius-md) var(--radius-md) 0;
     background: var(--color-accent-soft);
     font-size: var(--text-md);
+    line-height: var(--leading-base);
+  }
+
+  .prose :global(blockquote p) {
+    margin-bottom: var(--space-2);
+  }
+
+  .prose :global(blockquote p:first-child) {
+    font-weight: var(--weight-medium);
   }
 
   .prose :global(blockquote > :last-child) {
     margin-bottom: 0;
+  }
+
+  .prose :global(.quote blockquote) {
+    margin-bottom: var(--space-2);
+  }
+
+  .prose :global(.quote figcaption) {
+    padding-left: calc(var(--space-6) + var(--size-ink));
+    margin-top: 0;
+    text-align: left;
   }
 
   .prose :global(img) {
@@ -155,8 +183,12 @@ const { size = 'lg' } = Astro.props;
       padding: var(--space-4);
     }
 
-    .prose :global(h2) {
-      margin-top: var(--space-10);
+    .prose :global(blockquote) {
+      padding: var(--space-4) var(--space-5);
+    }
+
+    .prose :global(.quote figcaption) {
+      padding-left: calc(var(--space-5) + var(--size-ink));
     }
   }
 </style>

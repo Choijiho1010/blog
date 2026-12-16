@@ -1,0 +1,19 @@
+---
+/** 기본 부품: 사이트 문구 한 조각 — 아직 쓰지 않은 자리면 흐린 기울임 글씨로 보인다 */
+import { TBD } from '~/data/placeholder';
+
+interface Props {
+  text: string;
+}
+const { text } = Astro.props;
+---
+
+{text === TBD ? <span class="tbd" lang="en">{text}</span> : text}
+
+<style>
+  .tbd {
+    font-style: italic;
+    font-weight: var(--weight-regular);
+    color: var(--color-text-muted);
+  }
+</style>

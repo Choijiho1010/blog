@@ -17,6 +17,7 @@ import {
   safeBaseName,
   toKey,
 } from './lib.mjs';
+import { FREE_TIER, WINDOW_DAYS, countOperations, latestStorage, readUsage, usageLines } from './usage.mjs';
 
 const BASE = 'https://img.example.com';
 
@@ -214,5 +215,77 @@ describe('R2 저장소', () => {
     const client = { fetch: async () => new Response('<Error>AccessDenied</Error>', { status: 403 }) };
     const r2 = new R2Store({ accountId: 'acc', accessKeyId: 'k', secretAccessKey: 's', bucket: 'b', client });
     await assert.rejects(() => r2.delete('posts/a/1.webp'), /R2 DELETE 403/);
+  });
+});
+
+describe('사용량', () => {
+  const op = (actionType, requests) => ({ sum: { requests }, dimensions: { actionType } });
+  const size = (bucketName, datetime, payloadSize, metadataSize = 0) => ({ max: { payloadSize, metadataSize }, dimensions: { bucketName, datetime } });
+  const analytics = (operations, storage, calls = []) => ({
+    async fetch(url, init) {
+      calls.push({ url: String(url), init });
+      return Response.json({ data: { viewer: { accounts: [{ r2OperationsAdaptiveGroups: operations, r2StorageAdaptiveGroups: storage }] } }, errors: null });
+    },
+  });
+  const storeWith = async (bytes) => {
+    const store = new MemoryStore();
+    await store.put('posts/a/1.webp', Buffer.alloc(bytes), 'image/webp');
+    return store;
+  };
+
+  test('요청을 Class A·B·무료로 나누고, 모르는 요청은 Class A로 센다', () => {
+    const total = countOperations([op('PutObject', 3), op('ListObjects', 2), op('GetObject', 7), op('DeleteObject', 9), op('NewThing', 1)]);
+    assert.deepEqual(total, { classA: 6, classB: 7, unknown: ['NewThing'] });
+  });
+
+  test('버킷마다 가장 최근 저장 용량을 쓴다', () => {
+    const latest = latestStorage([size('a', '2026-12-02T00:00:00Z', 20, 1), size('a', '2026-12-01T00:00:00Z', 50), size('b', '2026-12-01T00:00:00Z', 5)]);
+    assert.deepEqual([...latest], [['a', 21], ['b', 5]]);
+  });
+
+  test('이 버킷은 지금 목록으로, 다른 버킷은 집계로 더한다', async () => {
+    const calls = [];
+    const client = analytics([op('PutObject', 1)], [size('blog', '2026-12-01T00:00:00Z', 999), size('other', '2026-12-01T00:00:00Z', 30)], calls);
+    const now = new Date('2026-12-14T00:00:00Z');
+    const usage = await readUsage({ store: await storeWith(100), accountId: 'acc', bucket: 'blog', token: 'tok', client, now });
+    assert.deepEqual(usage, { storage: 130, classA: 1, classB: 0, unknown: [] });
+    assert.equal(calls[0].init.headers.Authorization, 'Bearer tok');
+    const { variables } = JSON.parse(calls[0].init.body);
+    assert.equal(variables.account, 'acc');
+    assert.equal(new Date(variables.end).getTime() - new Date(variables.start).getTime(), WINDOW_DAYS * 86_400_000);
+  });
+
+  test('한도에 가까우면 주의, 넘으면 초과로 표시한다', () => {
+    const text = usageLines({ storage: 1e6, classA: FREE_TIER.classA * 0.8, classB: FREE_TIER.classB + 1, unknown: [] }).join('\n');
+    assert.match(text, /저장 용량: 1\.00MB \/ 10\.00GB \(0\.01%\)\n/);
+    assert.match(text, /Class A.*800,000회 \/ 1,000,000회 \(80\.00%\)  \[주의\]/);
+    assert.match(text, /Class B.*\[한도 초과\]/);
+  });
+
+  test('토큰이 없으면 횟수를 0으로 적지 않고 확인 못 했다고 알린다', async () => {
+    const usage = await readUsage({ store: await storeWith(100), accountId: 'acc', bucket: 'blog' });
+    const text = usageLines(usage).join('\n');
+    assert.match(text, /이 버킷만/);
+    assert.match(text, /확인 못 함/);
+  });
+
+  test('add 뒤에 사용량을 출력하고, 조회가 실패해도 올리기는 성공으로 끝난다', async () => {
+    const dir = await mkdtemp(path.join(os.tmpdir(), 'img-usage-'));
+    try {
+      const photo = path.join(dir, 'a.png');
+      await writeFile(photo, await sharp({ create: { width: 10, height: 10, channels: 3, background: '#EBEBD8' } }).png().toBuffer());
+      const logs = [];
+      const base = { store: new MemoryStore(), publicBase: BASE, contentDirs: [], log: (m) => logs.push(String(m)) };
+      const usage = { accountId: 'acc', bucket: 'blog', token: 'tok' };
+      assert.equal(await run(['add', 'a', photo], { ...base, usage: { ...usage, client: analytics([op('PutObject', 1)], []) } }), 0);
+      assert.match(logs.join('\n'), /Class A.*1회 \/ 1,000,000회/);
+      logs.length = 0;
+      const failing = { ...base, usage: { ...usage, client: { fetch: async () => new Response('', { status: 403 }) } } };
+      assert.equal(await run(['add', 'a', photo], failing), 0);
+      assert.match(logs.join('\n'), /사용량 확인 실패: Cloudflare Analytics 403/);
+      assert.equal(await run(['usage'], failing), 1);
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
   });
 });

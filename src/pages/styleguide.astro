@@ -21,8 +21,8 @@ import RowItem from '~/components/composite/RowItem.astro';
 import TagList from '~/components/composite/TagList.astro';
 import VideoEmbed from '~/components/composite/VideoEmbed.astro';
 import ArticleCode from '~/components/sections/ArticleCode.astro';
+import BlogIntro from '~/components/sections/BlogIntro.astro';
 import ExperienceSection from '~/components/sections/ExperienceSection.astro';
-import FeaturedPost from '~/components/sections/FeaturedPost.astro';
 import ProjectsSection from '~/components/sections/ProjectsSection.astro';
 import Prose from '~/components/sections/Prose.astro';
 import RecentNotes from '~/components/sections/RecentNotes.astro';
@@ -44,6 +44,7 @@ import { tokensWithPrefix } from '~/lib/tokens';
 
 const posts = await getPosts();
 const [latest, older] = posts;
+const pinned = posts.find((post) => post.data.pinned);
 const featuredPost = posts.find((post) => post.data.hook);
 const notes = postsOfFormat(posts, 'note');
 const note = notes[0];
@@ -68,7 +69,7 @@ const card = {
 const pageSections = [
   { name: 'SiteHeader', where: '모든 페이지 위', href: '/posts/' },
   { name: 'SiteFooter', where: '모든 페이지 아래', href: '/posts/' },
-  { name: 'HomeSide · HomeIntro', where: '홈', href: '/' },
+  { name: 'HomeIntro', where: '홈', href: '/' },
   { name: 'AboutHero · RowsSection · OutsideWork · HowIWrite', where: 'About', href: '/about/' },
   { name: 'PostList', where: 'Posts', href: '/posts/' },
   { name: 'NoteFeed', where: NOTE_LANE.label, href: NOTE_LANE.href },
@@ -218,7 +219,7 @@ const pageSections = [
     <Specimen
       name="Comic"
       file="composite/Comic.astro"
-      note="칸 너비는 고정이고 다음 컷이 조금 보인다. 점과 이전·다음 버튼은 자바스크립트가 있을 때만 보인다(버튼은 640px 이상)."
+      note="글에서는 가운데에 한 번에 한 컷만 보이고 한 컷씩 넘긴다(손가락 넘김, 마우스 끌기, 그림 안 좌우 세모 버튼, 키보드 좌우). 폭은 최대 468px, 비율은 첫 컷 그림을 따른다. 홈 대표 글(bleed)은 여러 컷을 줄로 보여 준다. 번호·점·버튼은 자바스크립트가 있을 때만 보인다."
     >
       <Comic title="8컷 만화 견본" panels={comicPanels} />
     </Specimen>
@@ -247,7 +248,14 @@ const pageSections = [
           본문은 한국어로 쓴다. <a href="/posts/">글 목록</a> 같은 링크, <strong>굵게</strong>, 본문 속 <code>var(--space-4)</code> 코드가
           섞인다.
         </p>
-        <blockquote><p>인용은 왼쪽 줄로 구분한다.</p></blockquote>
+        <blockquote><p>인용은 왼쪽 잉크 줄과 옅은 면으로 구분한다.</p></blockquote>
+        <figure class="quote">
+          <blockquote>
+            <p lang="en">Quote with a source line.</p>
+            <p>출처가 있으면 인용 밖 아래에 작게 단다.</p>
+          </blockquote>
+          <figcaption>― 출처 이름</figcaption>
+        </figure>
         <ul>
           <li>목록 하나</li>
           <li>목록 둘</li>
@@ -262,13 +270,7 @@ const pageSections = [
     <Specimen name="ArticleCode" file="sections/ArticleCode.astro" note="글 머리말에 repo가 있으면 본문 앞(start)과 끝(end)에 코드 카드를 둔다.">
       <ArticleCode repo={`${SITE.repo}/src/styles`} position="start" />
     </Specimen>
-    {
-      featuredPost ? (
-        <FeaturedPost post={featuredPost} isLatest={featuredPost === latest} />
-      ) : (
-        <Specimen name="FeaturedPost" file="sections/FeaturedPost.astro" note="만화나 영상이 달린 글이 생기면 여기에 그 글이 나온다." />
-      )
-    }
+    <BlogIntro post={pinned} />
     {
       notes.length ? (
         <RecentNotes notes={notes} limit={2} />
