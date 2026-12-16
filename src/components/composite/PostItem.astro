@@ -49,6 +49,10 @@ const Heading = headingLevel === 2 ? 'h2' : 'h3';
     transition: background-color var(--duration-fast) var(--ease-out);
   }
 
+  .post-item + .post-item {
+    margin-top: var(--space-3);
+  }
+
   .post-item:hover,
   .post-item:focus-within {
     background: var(--color-surface);

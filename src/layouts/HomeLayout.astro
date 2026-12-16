@@ -1,6 +1,5 @@
 ---
-/** 홈 레이아웃: 명함형 2열 */
-import HomeSide from '~/components/sections/HomeSide.astro';
+/** 홈 레이아웃: 상단 바 + 가운데 한 열 + 바닥글 */
 import SiteFooter from '~/components/sections/SiteFooter.astro';
 import SiteHeader from '~/components/sections/SiteHeader.astro';
 import BaseLayout from '~/layouts/BaseLayout.astro';
@@ -10,63 +9,24 @@ const site = Astro.site ?? new URL('https://example.com');
 ---
 
 <BaseLayout jsonLd={websiteLd(site)}>
-  <SiteHeader compactOnly />
-  <div class="home">
-    <HomeSide />
-    <main id="main" class="home__main">
-      <slot />
-      <SiteFooter />
-    </main>
-  </div>
+  <SiteHeader />
+  <main id="main" class="home">
+    <slot />
+    <SiteFooter />
+  </main>
 </BaseLayout>
 
 <style>
   .home {
-    display: grid;
-    grid-template-columns: var(--size-side) minmax(0, 1fr);
-    padding-left: max(0px, (100% - var(--size-side) - var(--size-main)) / 2);
-    container-type: inline-size;
-  }
-
-  .home__main {
-    --bleed-start: 0px;
-    --bleed-end: calc(100cqi - var(--size-side) - 100%);
-
-    max-width: var(--size-main);
-    padding: var(--space-16) var(--space-16) var(--space-16) 0;
-  }
-
-  @media (max-width: 1023px) {
-    .home {
-      grid-template-columns: minmax(0, 1fr);
-    }
-
-    .home__main {
-      --bleed-start: var(--space-6);
-      --bleed-end: var(--space-6);
-
-      width: 100%;
-      max-width: var(--size-content);
-      margin: 0 auto;
-      padding: 0 var(--space-6) var(--space-12);
-    }
+    width: 100%;
+    max-width: calc(var(--size-content) + var(--space-6) * 2);
+    margin: 0 auto;
+    padding: var(--space-10) var(--space-6) var(--space-16);
   }
 
   @media (max-width: 639px) {
-    .home__main {
-      --bleed-start: var(--space-5);
-      --bleed-end: var(--space-5);
-
-      padding: 0 var(--space-5) var(--space-10);
-    }
-  }
-
-  @supports (width: 1cqi) {
-    @media (min-width: 640px) and (max-width: 1023px) {
-      .home__main {
-        --bleed-start: calc(max(0px, (100cqi - var(--size-content)) / 2) + var(--space-6));
-        --bleed-end: calc(max(0px, (100cqi - var(--size-content)) / 2) + var(--space-6));
-      }
+    .home {
+      padding: var(--space-6) var(--space-5) var(--space-12);
     }
   }
 </style>

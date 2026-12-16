@@ -1,8 +1,10 @@
 ---
 /** 섹션: 경력 */
+import Copy from '~/components/base/Copy.astro';
 import SectionHead from '~/components/base/SectionHead.astro';
 import JobItem from '~/components/composite/JobItem.astro';
 import type { Job } from '~/data/experience';
+import { TBD } from '~/data/placeholder';
 
 interface Props {
   jobs: Job[];
@@ -16,10 +18,21 @@ const { jobs, variant } = Astro.props;
     id="experience-title"
     title="Experience"
     href={variant === 'summary' ? '/about/' : undefined}
-    linkLabel="More"
-    linkContext="about my experience"
+    linkContext="experience"
   />
-  <div>
-    {jobs.map((job) => <JobItem job={job} variant={variant} />)}
-  </div>
+  {
+    jobs.length > 0 ? (
+      <div>
+        {jobs.map((job) => <JobItem job={job} variant={variant} />)}
+      </div>
+    ) : (
+      <p class="experience__empty"><Copy text={TBD} /></p>
+    )
+  }
 </section>
+
+<style>
+  .experience__empty {
+    margin: 0;
+  }
+</style>

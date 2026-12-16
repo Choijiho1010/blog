@@ -4,6 +4,7 @@ import { defineConfig } from 'astro/config';
 import sitemap from '@astrojs/sitemap';
 import { satteri } from '@astrojs/markdown-satteri';
 import { imageDefaults } from './src/lib/markdown/image-defaults.mjs';
+import { quoteSource } from './src/lib/markdown/quote-source.mjs';
 
 const SITE_URL = process.env.SITE_URL ?? 'https://choijiho.com';
 const PREVIEW = process.env.PREVIEW === '1';
@@ -44,7 +45,7 @@ export default defineConfig({
   markdown: {
     shikiConfig: { theme: 'css-variables', wrap: false },
     processor: satteri({
-      hastPlugins: [imageDefaults({ sizes: IMAGE_SIZES, publicDir: new URL('./public/', import.meta.url) })],
+      hastPlugins: [imageDefaults({ sizes: IMAGE_SIZES, publicDir: new URL('./public/', import.meta.url) }), quoteSource()],
     }),
   },
 });

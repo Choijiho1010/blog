@@ -1,5 +1,6 @@
 ---
 /** 섹션: 일 밖의 이야기 + Diary 링크 */
+import Copy from '~/components/base/Copy.astro';
 import SectionHead from '~/components/base/SectionHead.astro';
 import { OUTSIDE_WORK } from '~/data/activities';
 ---
@@ -7,7 +8,7 @@ import { OUTSIDE_WORK } from '~/data/activities';
 <section class="section" aria-labelledby="outside-title">
   <SectionHead id="outside-title" title="Outside work" />
   <div class="outside">
-    <p>{OUTSIDE_WORK}</p>
+    <p><Copy text={OUTSIDE_WORK} /></p>
     <a href="/categories/diary/">Diary →</a>
   </div>
 </section>

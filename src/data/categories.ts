@@ -1,8 +1,10 @@
 /** 카테고리 목록 */
+import { TBD } from '~/data/placeholder';
+
 export const CATEGORIES = [
-  { id: 'tech', label: 'Tech', description: '만든 것, 부딪힌 문제, 배운 것' },
-  { id: 'diary', label: 'Diary', description: '하루하루의 기록' },
-  { id: 'retrospective', label: 'Retrospective', description: '연말 회고, 프로젝트 회고, 전환점 회고' },
+  { id: 'tech', label: 'Tech', description: `${TBD} · Tech` },
+  { id: 'diary', label: 'Diary', description: `${TBD} · Diary` },
+  { id: 'retrospective', label: 'Retrospective', description: `${TBD} · Retrospective` },
 ] as const;
 
 export type CategoryId = (typeof CATEGORIES)[number]['id'];

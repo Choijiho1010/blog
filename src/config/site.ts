@@ -1,6 +1,7 @@
 /** 사이트 전체 설정(공개해도 되는 값만) */
 export const SITE = {
   name: '최지호',
+  nickname: 'Jotter',
   title: '최지호',
   tagline: '붙잡아 둔 기록',
   description: '빠르게 흘러가는 세상에서 붙잡아 둘 것들을 남기는 저장소입니다.',
