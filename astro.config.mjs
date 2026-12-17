@@ -45,6 +45,7 @@ export default defineConfig({
   markdown: {
     shikiConfig: { theme: 'css-variables', wrap: false },
     processor: satteri({
+      features: { smartPunctuation: { ellipses: false } },
       hastPlugins: [imageDefaults({ sizes: IMAGE_SIZES, publicDir: new URL('./public/', import.meta.url) }), quoteSource()],
     }),
   },
