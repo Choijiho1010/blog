@@ -1,6 +1,7 @@
 ---
 /** 섹션: 글 목록 */
 import PostItem from '~/components/composite/PostItem.astro';
+import { firstImage } from '~/lib/cover';
 import type { Post } from '~/lib/posts';
 
 interface Props {
@@ -43,6 +44,7 @@ const years = groupByYear
               date={p.data.date}
               category={p.data.category}
               hook={p.data.hook}
+              image={firstImage(p.entry.body ?? '')}
               isDraft={p.isDraft}
               isNote={p.isNote}
             />
@@ -57,6 +59,7 @@ const years = groupByYear
           date={p.data.date}
           category={p.data.category}
           hook={p.data.hook}
+          image={firstImage(p.entry.body ?? '')}
           isDraft={p.isDraft}
           isNote={p.isNote}
         />

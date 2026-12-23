@@ -14,11 +14,12 @@ interface Props {
   date: Date;
   category: CategoryId;
   hook?: Hook;
+  image?: string;
   isDraft?: boolean;
   isNote?: boolean;
   headingLevel?: 2 | 3;
 }
-const { slug, title, description, date, category, hook, isDraft = false, isNote = false, headingLevel = 3 } = Astro.props;
+const { slug, title, description, date, category, hook, image, isDraft = false, isNote = false, headingLevel = 3 } = Astro.props;
 const Heading = headingLevel === 2 ? 'h2' : 'h3';
 ---
 
@@ -33,7 +34,7 @@ const Heading = headingLevel === 2 ? 'h2' : 'h3';
     <Heading class="post-item__title"><a href={postUrl(slug)}>{title}</a></Heading>
     <p>{description}</p>
   </div>
-  {!isNote && <PostCover title={title} hook={hook} />}
+  {!isNote && <PostCover title={title} hook={hook} image={image} />}
 </article>
 
 <style>

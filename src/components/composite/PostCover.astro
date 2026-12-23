@@ -1,17 +1,20 @@
 ---
-/** 조합 부품: 글 표지(만화 첫 컷, 영상 썸네일, 없으면 제목 첫 글자) */
+/** 조합 부품: 글 표지(만화 첫 컷, 영상 썸네일, 본문 첫 그림, 없으면 제목 첫 글자) */
 import { coverGlyph } from '~/lib/cover';
 import type { Hook } from '~/lib/posts';
 
 interface Props {
   title: string;
   hook?: Hook;
+  image?: string;
 }
-const { title, hook } = Astro.props;
+const { title, hook, image } = Astro.props;
 const src =
   hook?.type === 'comic'
     ? hook.panels[0]?.src
-    : hook && `https://i.ytimg.com/vi/${encodeURIComponent(hook.youtubeId)}/hqdefault.jpg`;
+    : hook
+      ? `https://i.ytimg.com/vi/${encodeURIComponent(hook.youtubeId)}/hqdefault.jpg`
+      : image;
 ---
 
 <span class="cover" aria-hidden="true">
