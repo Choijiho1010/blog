@@ -28,55 +28,6 @@ const { items } = Astro.props;
   }
 </section>
 
-<script>
-  document.addEventListener('click', async (event) => {
-    const target = event.target;
-    if (!(target instanceof Element)) return;
-    const button = target.closest<HTMLButtonElement>('button[data-publish]');
-    if (!button) return;
-    const slug = button.dataset.publish ?? '';
-    const title = button.dataset.title ?? slug;
-    const status = document.getElementById(`publish-status-${slug}`);
-    if (!window.confirm(`Publish “${title}”?`)) return;
-    button.disabled = true;
-    if (status) status.textContent = 'Publishing…';
-    try {
-      const res = await fetch('/api/publish', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ slug }),
-      });
-      const data = (await res.json().catch(() => ({}))) as {
-        prUrl?: string;
-        error?: string;
-        warning?: string;
-        dryRun?: boolean;
-        branch?: string;
-      };
-      if (!res.ok) throw new Error(data.error ?? `HTTP ${res.status}`);
-      if (status) {
-        status.textContent = '';
-        if (data.dryRun) {
-          status.textContent = `Dry run · ${data.branch ?? ''}`;
-          return;
-        }
-        status.append(data.warning ? `${data.warning} · ` : 'Queued · ');
-        if (data.prUrl) {
-          const link = document.createElement('a');
-          link.href = data.prUrl;
-          link.textContent = 'View PR';
-          link.target = '_blank';
-          link.rel = 'noopener';
-          status.append(link);
-        }
-      }
-    } catch (error) {
-      button.disabled = false;
-      if (status) status.textContent = `Failed · ${error instanceof Error ? error.message : String(error)}`;
-    }
-  });
-</script>
-
 <style>
   .review-list__intro,
   .review-list__empty {

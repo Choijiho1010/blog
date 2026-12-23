@@ -4,11 +4,13 @@ import type { GetStaticPaths } from 'astro';
 import { render } from 'astro:content';
 import Giscus from '~/components/composite/Giscus.astro';
 import PrevNext from '~/components/composite/PrevNext.astro';
+import PublishButton from '~/components/composite/PublishButton.astro';
 import ArticleCode from '~/components/sections/ArticleCode.astro';
 import ArticleHeader from '~/components/sections/ArticleHeader.astro';
 import HookMedia from '~/components/sections/HookMedia.astro';
 import Prose from '~/components/sections/Prose.astro';
 import PageLayout from '~/layouts/PageLayout.astro';
+import { IS_PREVIEW } from '~/config/site';
 import { readingMinutes } from '~/lib/format';
 import { getPosts, postsOfFormat } from '~/lib/posts';
 import { blogPostingLd } from '~/lib/seo';
@@ -34,6 +36,7 @@ export const getStaticPaths = (async () => {
 const { post, prev, next } = Astro.props;
 const { Content } = await render(post.entry);
 const { data } = post;
+const canPublish = IS_PREVIEW && post.entry.collection === 'drafts';
 const minutes = readingMinutes(post.entry.body ?? '');
 const site = Astro.site ?? new URL('https://example.com');
 const jsonLd = blogPostingLd({ ...data, canonical: new URL(Astro.url.pathname, site) }, site);
@@ -59,7 +62,9 @@ const jsonLd = blogPostingLd({ ...data, canonical: new URL(Astro.url.pathname, s
       minutes={minutes}
       isDraft={post.isDraft}
       isNote={post.isNote}
-    />
+    >
+      {canPublish && <PublishButton slug={post.slug} title={data.title} />}
+    </ArticleHeader>
     {data.hook && <HookMedia hook={data.hook} slug={post.slug} />}
     {data.repo && <ArticleCode repo={data.repo} position="start" />}
     <Prose><Content /></Prose>
