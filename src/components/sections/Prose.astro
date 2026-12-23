@@ -152,6 +152,39 @@ const { size = 'lg' } = Astro.props;
     text-align: center;
   }
 
+  .prose :global(.footnotes) {
+    padding-top: var(--space-5);
+    border-top: var(--size-hairline) solid var(--color-line);
+    margin-top: var(--space-12);
+    font-size: var(--text-xs);
+    line-height: var(--leading-base);
+    color: var(--color-text-muted);
+  }
+
+  .prose :global(.footnotes h2) {
+    margin: 0 0 var(--space-2);
+    font-size: var(--text-xs);
+    font-weight: var(--weight-bold);
+    letter-spacing: var(--tracking-normal);
+  }
+
+  .prose :global(.footnotes :is(ol, p)) {
+    margin-bottom: 0;
+  }
+
+  .prose :global(.footnotes li) {
+    margin-bottom: var(--space-1);
+    overflow-wrap: anywhere;
+  }
+
+  .prose :global(sup) {
+    line-height: 0;
+  }
+
+  .prose :global([data-footnote-ref]) {
+    scroll-margin-top: var(--space-16);
+  }
+
   .prose :global(hr) {
     height: var(--size-hairline);
     border: 0;
