@@ -39,6 +39,7 @@ import { EXPERIENCE } from '~/data/experience';
 import { NOW } from '~/data/now';
 import { PROJECTS } from '~/data/projects';
 import PageLayout from '~/layouts/PageLayout.astro';
+import { firstImage } from '~/lib/cover';
 import { getPosts, postsOfFormat, postUrl, tagCounts } from '~/lib/posts';
 import { tokensWithPrefix } from '~/lib/tokens';
 
@@ -147,6 +148,7 @@ const pageSections = [
             date={latest.data.date}
             category={latest.data.category}
             hook={latest.data.hook}
+            image={firstImage(latest.entry.body ?? '')}
             isDraft={latest.isDraft}
           />
         </Specimen>
@@ -170,7 +172,7 @@ const pageSections = [
       layout="row"
       name="PostCover"
       file="composite/PostCover.astro"
-      note="만화가 있으면 첫 컷, 영상이 있으면 썸네일, 둘 다 없으면 제목의 첫 글자를 보여 준다."
+      note="만화가 있으면 첫 컷, 영상이 있으면 썸네일, 둘 다 없으면 본문 첫 그림, 그림도 없으면 제목의 첫 글자를 보여 준다."
     >
       {featuredPost && <PostCover title={featuredPost.data.title} hook={featuredPost.data.hook} />}
       <PostCover title="표지 견본" />
