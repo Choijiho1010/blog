@@ -19,7 +19,18 @@
     "ACCESS_TEAM_DOMAIN": "wispy-band-9575.cloudflareaccess.com",
     "ACCESS_AUD": "2db302bc3c07f2a98fd56c5c3b0e7d9a05adb92a8d91cdeb997d0da0a8e7079a",
     "ALLOWED_EMAILS": "",
-    "DRY_RUN": "0"
+    "DRY_RUN": "0",
+    "COMMENT_OWNER_IDS": "github:174255971",
+    "SITE_URL": "https://choijiho.com"
   },
+  "triggers": { "crons": ["*/5 * * * *"] },
+  "d1_databases": [
+    {
+      "binding": "COMMENTS",
+      "database_name": "blog-comments-preview",
+      "database_id": "9f51f3af-1158-42bb-87ab-4234f467c135",
+      "migrations_dir": "migrations"
+    }
+  ],
   "routes": [{ "pattern": "preview.choijiho.com", "custom_domain": true }]
 }

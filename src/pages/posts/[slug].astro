@@ -2,15 +2,17 @@
 /** 글 하나 */
 import type { GetStaticPaths } from 'astro';
 import { render } from 'astro:content';
+import Comments from '~/components/composite/Comments.astro';
 import Giscus from '~/components/composite/Giscus.astro';
-import PrevNext from '~/components/composite/PrevNext.astro';
 import PublishButton from '~/components/composite/PublishButton.astro';
+import PrevNext from '~/components/composite/PrevNext.astro';
+import Subscribe from '~/components/composite/Subscribe.astro';
 import ArticleCode from '~/components/sections/ArticleCode.astro';
 import ArticleHeader from '~/components/sections/ArticleHeader.astro';
 import HookMedia from '~/components/sections/HookMedia.astro';
 import Prose from '~/components/sections/Prose.astro';
 import PageLayout from '~/layouts/PageLayout.astro';
-import { IS_PREVIEW } from '~/config/site';
+import { COMMENTS, IS_PREVIEW, NOTIFY } from '~/config/site';
 import { readingMinutes } from '~/lib/format';
 import { getPosts, postsOfFormat } from '~/lib/posts';
 import { blogPostingLd } from '~/lib/seo';
@@ -71,8 +73,9 @@ const jsonLd = blogPostingLd({ ...data, canonical: new URL(Astro.url.pathname, s
     {data.repo && <ArticleCode repo={data.repo} position="end" />}
   </article>
   <div class="section">
+    {NOTIFY.enabled && <Subscribe />}
     <PrevNext prev={prev} next={next} />
-    <Giscus />
+    {COMMENTS.enabled ? <Comments slug={post.slug} /> : <Giscus />}
   </div>
 </PageLayout>
 

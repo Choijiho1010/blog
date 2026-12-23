@@ -1,0 +1,313 @@
+// 댓글 API 시험. D1은 node:sqlite로, 로그인 서비스는 가짜 fetch로 흉내 낸다.
+import assert from 'node:assert/strict';
+import { describe, test } from 'node:test';
+import { fakeD1 } from './fake-d1.mjs';
+import { MAX_BODY, RATE_LIMIT, SESSION_COOKIE, STATE_COOKIE, cleanAvatar, handleComments } from './comments.mjs';
+import { createHandler } from './preview.mjs';
+import { sign, unsign } from './session.mjs';
+
+const ORIGIN = 'https://preview.example.com';
+const SECRET = 'test-secret';
+const NOW = Date.parse('2026-12-16T12:00:00Z');
+
+function makeEnv(extra = {}) {
+  return {
+    COMMENTS: fakeD1(),
+    SESSION_SECRET: SECRET,
+    GH_OAUTH_CLIENT_ID: 'gh-id',
+    GH_OAUTH_CLIENT_SECRET: 'gh-secret',
+    ASSETS: { fetch: async (req) => new Response('ok', { status: new URL(req.url).pathname === '/posts/hello/' ? 200 : 404 }) },
+    ...extra,
+  };
+}
+
+const ctx = (over = {}) => ({ fetchImpl: async () => assert.fail('fetch 호출 없음'), now: NOW, isAdmin: async () => false, ...over });
+
+async function sessionFor(uid, name = '수달') {
+  return `${SESSION_COOKIE}=${await sign({ uid, name, provider: uid.split(':')[0], exp: NOW + 60_000 }, SECRET)}`;
+}
+
+const req = (path, { method = 'GET', cookie, body, origin = ORIGIN } = {}) =>
+  new Request(`${ORIGIN}${path}`, {
+    method,
+    headers: { ...(cookie ? { Cookie: cookie } : {}), ...(origin ? { Origin: origin } : {}), 'Content-Type': 'application/json' },
+    ...(body ? { body: JSON.stringify(body) } : {}),
+  });
+
+async function addUser(env, uid) {
+  await env.COMMENTS.prepare('INSERT INTO users (id, provider, name, created_at, updated_at) VALUES (?, ?, ?, ?, ?)')
+    .bind(uid, uid.split(':')[0], uid, 'x', 'x')
+    .run();
+}
+
+describe('목록', () => {
+  test('켜진 로그인과 빈 목록을 준다', async () => {
+    const env = makeEnv();
+    const res = await handleComments(req('/api/comments?slug=hello'), env, ctx());
+    assert.deepEqual(await res.json(), { comments: [], me: null, admin: false, providers: ['github'] });
+  });
+
+  test('비밀값이 없으면 로그인 목록이 비고, slug가 틀리면 400', async () => {
+    const env = makeEnv({ SESSION_SECRET: '' });
+    assert.deepEqual((await (await handleComments(req('/api/comments?slug=hello'), env, ctx())).json()).providers, []);
+    assert.equal((await handleComments(req('/api/comments?slug=../x'), env, ctx())).status, 400);
+  });
+
+  test('댓글이 아닌 경로는 넘긴다', async () => {
+    assert.equal(await handleComments(req('/api/other'), makeEnv(), ctx()), null);
+  });
+});
+
+describe('쓰기와 지우기', () => {
+  test('로그인 없이는 쓸 수 없다', async () => {
+    const res = await handleComments(req('/api/comments', { method: 'POST', body: { slug: 'hello', body: '안녕' } }), makeEnv(), ctx());
+    assert.equal(res.status, 401);
+  });
+
+  test('다른 출처에서 온 쓰기는 막는다', async () => {
+    const env = makeEnv();
+    await addUser(env, 'github:1');
+    const res = await handleComments(
+      req('/api/comments', { method: 'POST', cookie: await sessionFor('github:1'), origin: 'https://evil.example', body: { slug: 'hello', body: '안녕' } }),
+      env,
+      ctx(),
+    );
+    assert.equal(res.status, 403);
+  });
+
+  test('쓰고, 목록에 내 댓글로 나온다', async () => {
+    const env = makeEnv();
+    await addUser(env, 'github:1');
+    const cookie = await sessionFor('github:1');
+    const post = await handleComments(req('/api/comments', { method: 'POST', cookie, body: { slug: 'hello', body: '  <b>안녕</b>  ' } }), env, ctx());
+    assert.equal(post.status, 201);
+    const list = await (await handleComments(req('/api/comments?slug=hello', { cookie }), env, ctx())).json();
+    assert.equal(list.comments.length, 1);
+    assert.equal(list.comments[0].body, '<b>안녕</b>');
+    assert.equal(list.comments[0].mine, true);
+    assert.deepEqual(list.me, { name: '수달', provider: 'github', avatar: null });
+  });
+
+  test('빈 글, 너무 긴 글, 없는 글은 막는다', async () => {
+    const env = makeEnv();
+    await addUser(env, 'github:1');
+    const cookie = await sessionFor('github:1');
+    const send = (slug, body) => handleComments(req('/api/comments', { method: 'POST', cookie, body: { slug, body } }), env, ctx());
+    assert.equal((await send('hello', '   ')).status, 400);
+    assert.equal((await send('hello', 'ㄱ'.repeat(MAX_BODY + 1))).status, 400);
+    assert.equal((await send('nope', '안녕')).status, 404);
+  });
+
+  test(`${RATE_LIMIT.minutes}분에 ${RATE_LIMIT.count}개를 넘으면 막는다`, async () => {
+    const env = makeEnv();
+    await addUser(env, 'github:1');
+    const cookie = await sessionFor('github:1');
+    for (let i = 0; i < RATE_LIMIT.count; i += 1) {
+      assert.equal((await handleComments(req('/api/comments', { method: 'POST', cookie, body: { slug: 'hello', body: `${i}` } }), env, ctx())).status, 201);
+    }
+    assert.equal((await handleComments(req('/api/comments', { method: 'POST', cookie, body: { slug: 'hello', body: 'more' } }), env, ctx())).status, 429);
+  });
+
+  test('남의 댓글은 못 지우고, 내 댓글과 관리자는 지운다', async () => {
+    const env = makeEnv();
+    await addUser(env, 'github:1');
+    await addUser(env, 'google:2');
+    const mine = await sessionFor('github:1');
+    const other = await sessionFor('google:2');
+    const { comment } = await (await handleComments(req('/api/comments', { method: 'POST', cookie: mine, body: { slug: 'hello', body: 'a' } }), env, ctx())).json();
+    assert.equal((await handleComments(req(`/api/comments/${comment.id}`, { method: 'DELETE', cookie: other }), env, ctx())).status, 403);
+    assert.equal((await handleComments(req(`/api/comments/${comment.id}`, { method: 'DELETE', cookie: mine }), env, ctx())).status, 200);
+    const { comment: second } = await (await handleComments(req('/api/comments', { method: 'POST', cookie: mine, body: { slug: 'hello', body: 'b' } }), env, ctx())).json();
+    assert.equal((await handleComments(req(`/api/comments/${second.id}`, { method: 'DELETE' }), env, ctx({ isAdmin: async () => true }))).status, 200);
+    const list = await (await handleComments(req('/api/comments?slug=hello'), env, ctx())).json();
+    assert.equal(list.comments.length, 0);
+  });
+});
+
+describe('로그인', () => {
+  test('시작하면 state 쿠키를 남기고 GitHub로 보낸다. 돌아갈 주소는 글 주소만 받는다', async () => {
+    const env = makeEnv();
+    const res = await handleComments(req('/api/auth/github/start?return=https://evil.example/'), env, ctx());
+    assert.equal(res.status, 302);
+    const location = new URL(res.headers.get('Location'));
+    assert.equal(location.origin + location.pathname, 'https://github.com/login/oauth/authorize');
+    assert.equal(location.searchParams.get('redirect_uri'), `${ORIGIN}/api/auth/github/callback`);
+    const token = res.headers.get('Set-Cookie').match(new RegExp(`${STATE_COOKIE}=([^;]+)`))[1];
+    const saved = await unsign(token, SECRET, NOW);
+    assert.equal(saved.state, location.searchParams.get('state'));
+    assert.equal(saved.returnTo, '/');
+  });
+
+  test('설정 안 된 로그인은 404', async () => {
+    assert.equal((await handleComments(req('/api/auth/naver/start'), makeEnv(), ctx())).status, 404);
+  });
+
+  test('state가 맞으면 사용자를 저장하고 로그인 쿠키를 준다', async () => {
+    const env = makeEnv();
+    const token = await sign({ state: 's1', provider: 'github', returnTo: '/posts/hello/', exp: NOW + 60_000 }, SECRET);
+    const fetchImpl = async (url, init) => {
+      if (url === 'https://github.com/login/oauth/access_token') {
+        assert.equal(new URLSearchParams(init.body).get('code'), 'c1');
+        return Response.json({ access_token: 't1' });
+      }
+      if (url === 'https://api.github.com/user') return Response.json({ id: 42, login: 'otter', name: null, email: 'x@example.com', avatar_url: 'https://avatars.githubusercontent.com/u/42?v=4' });
+      return assert.fail(url);
+    };
+    const res = await handleComments(req('/api/auth/github/callback?code=c1&state=s1', { cookie: `${STATE_COOKIE}=${token}` }), env, ctx({ fetchImpl }));
+    assert.equal(res.status, 302);
+    assert.equal(res.headers.get('Location'), '/posts/hello/#comments');
+    const session = res.headers.getSetCookie().find((c) => c.startsWith(`${SESSION_COOKIE}=`));
+    assert.match(session, /HttpOnly; Secure; SameSite=Lax/);
+    const user = await env.COMMENTS.prepare('SELECT * FROM users').first();
+    assert.equal(user.id, 'github:42');
+    assert.equal(user.name, 'otter');
+    assert.equal(user.avatar_url, 'https://avatars.githubusercontent.com/u/42?v=4');
+    assert.ok(!Object.values(user).includes('x@example.com'));
+  });
+
+  test('state가 다르면 로그인하지 않는다', async () => {
+    const env = makeEnv();
+    const token = await sign({ state: 's1', provider: 'github', returnTo: '/posts/hello/', exp: NOW + 60_000 }, SECRET);
+    const res = await handleComments(req('/api/auth/github/callback?code=c1&state=other', { cookie: `${STATE_COOKIE}=${token}` }), env, ctx());
+    assert.equal(res.headers.get('Location'), '/');
+    assert.ok(!res.headers.getSetCookie().some((c) => c.startsWith(`${SESSION_COOKIE}=`)));
+  });
+
+  test('네이버와 구글 프로필에서 이름을 읽는다', async () => {
+    for (const [provider, idKey, secretKey, routes, expected] of [
+      ['naver', 'NAVER_CLIENT_ID', 'NAVER_CLIENT_SECRET', { 'https://nid.naver.com/oauth2.0/token': { access_token: 't' }, 'https://openapi.naver.com/v1/nid/me': { resultcode: '00', response: { id: 'abc', nickname: '달수', profile_image: 'https://phinf.pstatic.net/contact/a.png' } } }, ['naver:abc', '달수', 'https://phinf.pstatic.net/contact/a.png']],
+      ['google', 'GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET', { 'https://oauth2.googleapis.com/token': { access_token: 't' }, 'https://openidconnect.googleapis.com/v1/userinfo': { sub: '9', name: 'Ji', picture: 'https://lh3.googleusercontent.com/a/x' } }, ['google:9', 'Ji', 'https://lh3.googleusercontent.com/a/x']],
+    ]) {
+      const env = makeEnv({ [idKey]: 'id', [secretKey]: 'secret' });
+      const token = await sign({ state: 's', provider, returnTo: '/posts/hello/', exp: NOW + 60_000 }, SECRET);
+      const fetchImpl = async (url) => Response.json(routes[url] ?? assert.fail(url));
+      const res = await handleComments(req(`/api/auth/${provider}/callback?code=c&state=s`, { cookie: `${STATE_COOKIE}=${token}` }), env, ctx({ fetchImpl }));
+      assert.equal(res.status, 302);
+      const user = await env.COMMENTS.prepare('SELECT id, name, avatar_url FROM users').first();
+      assert.deepEqual([user.id, user.name, user.avatar_url], expected);
+    }
+  });
+
+  test('로그아웃은 같은 출처에서만 쿠키를 지운다', async () => {
+    assert.equal((await handleComments(req('/api/auth/logout', { method: 'POST', origin: 'https://evil.example' }), makeEnv(), ctx())).status, 403);
+    const res = await handleComments(req('/api/auth/logout', { method: 'POST' }), makeEnv(), ctx());
+    assert.match(res.headers.get('Set-Cookie'), /Max-Age=0/);
+  });
+});
+
+describe('검토 사이트 Worker 연결', () => {
+  test('댓글 경로는 댓글 API로, 그 밖의 /api/는 404로 간다', async () => {
+    const handler = createHandler({ fetchImpl: async () => Response.json({ keys: [] }) });
+    const env = makeEnv();
+    assert.equal((await handler.fetch(req('/api/comments?slug=hello'), env)).status, 200);
+    assert.equal((await handler.fetch(req('/api/nothing'), env)).status, 404);
+  });
+});
+
+const write = (env, cookie, body) => handleComments(req('/api/comments', { method: 'POST', cookie, body: { slug: 'hello', ...body } }), env, ctx());
+const list = async (env, cookie) => (await (await handleComments(req('/api/comments?slug=hello', { cookie }), env, ctx())).json()).comments;
+const like = (env, id, method, cookie, origin) => handleComments(req(`/api/comments/${id}/like`, { method, cookie, origin }), env, ctx());
+
+describe('답글', () => {
+  test('댓글에 답글을 달면 parentId가 붙는다', async () => {
+    const env = makeEnv();
+    await addUser(env, 'github:1');
+    const cookie = await sessionFor('github:1');
+    const { comment: top } = await (await write(env, cookie, { body: '글' })).json();
+    const res = await write(env, cookie, { body: '답', parentId: top.id });
+    assert.equal(res.status, 201);
+    assert.equal((await res.json()).comment.parentId, top.id);
+    const all = await list(env, cookie);
+    assert.deepEqual(all.map((c) => c.parentId), [null, top.id]);
+  });
+
+  test('답글의 답글, 다른 글, 지운 댓글, 없는 댓글, 숫자가 아닌 값에는 달 수 없다', async () => {
+    const env = makeEnv({ ASSETS: { fetch: async () => new Response('ok') } });
+    await addUser(env, 'github:1');
+    const cookie = await sessionFor('github:1');
+    const { comment: top } = await (await write(env, cookie, { body: '글' })).json();
+    const { comment: reply } = await (await write(env, cookie, { body: '답', parentId: top.id })).json();
+    const { comment: other } = await (await handleComments(req('/api/comments', { method: 'POST', cookie, body: { slug: 'other', body: '딴 글' } }), env, ctx())).json();
+    const { comment: gone } = await (await write(env, cookie, { body: '지울 글' })).json();
+    await handleComments(req(`/api/comments/${gone.id}`, { method: 'DELETE', cookie }), env, ctx());
+    for (const parentId of [reply.id, other.id, gone.id, 9999, 'x', 1.5, -1]) {
+      assert.equal((await write(env, cookie, { body: '답', parentId })).status, 400, String(parentId));
+    }
+  });
+
+  test('답글이 남은 댓글을 지우면 자리만 남고, 답글이 없으면 사라진다', async () => {
+    const env = makeEnv();
+    await addUser(env, 'github:1');
+    const cookie = await sessionFor('github:1');
+    const { comment: top } = await (await write(env, cookie, { body: '글' })).json();
+    const { comment: reply } = await (await write(env, cookie, { body: '답', parentId: top.id })).json();
+    await handleComments(req(`/api/comments/${top.id}`, { method: 'DELETE', cookie }), env, ctx());
+    const after = await list(env, cookie);
+    assert.deepEqual(after[0], { id: top.id, parentId: null, createdAt: top.createdAt, deleted: true });
+    assert.equal(after[1].body, '답');
+    await handleComments(req(`/api/comments/${reply.id}`, { method: 'DELETE', cookie }), env, ctx());
+    assert.deepEqual(await list(env, cookie), []);
+  });
+});
+
+describe('하트', () => {
+  test('로그인과 같은 출처가 필요하다', async () => {
+    const env = makeEnv();
+    await addUser(env, 'github:1');
+    const cookie = await sessionFor('github:1');
+    const { comment } = await (await write(env, cookie, { body: '글' })).json();
+    assert.equal((await like(env, comment.id, 'PUT')).status, 401);
+    assert.equal((await like(env, comment.id, 'PUT', cookie, 'https://evil.example')).status, 403);
+    assert.equal((await like(env, comment.id, 'POST', cookie)).status, 405);
+  });
+
+  test('한 사람은 한 번만 세고, 끄면 빠진다', async () => {
+    const env = makeEnv();
+    await addUser(env, 'github:1');
+    await addUser(env, 'google:2');
+    const mine = await sessionFor('github:1');
+    const other = await sessionFor('google:2');
+    const { comment } = await (await write(env, mine, { body: '글' })).json();
+    await like(env, comment.id, 'PUT', mine);
+    assert.deepEqual(await (await like(env, comment.id, 'PUT', mine)).json(), { likes: 1, liked: true });
+    assert.deepEqual(await (await like(env, comment.id, 'PUT', other)).json(), { likes: 2, liked: true });
+    const seen = (await list(env, other))[0];
+    assert.deepEqual([seen.likes, seen.liked], [2, true]);
+    assert.deepEqual(await (await like(env, comment.id, 'DELETE', other)).json(), { likes: 1, liked: false });
+    const anon = (await list(env))[0];
+    assert.deepEqual([anon.likes, anon.liked], [1, false]);
+  });
+
+  test('지운 댓글과 없는 댓글에는 누를 수 없다', async () => {
+    const env = makeEnv();
+    await addUser(env, 'github:1');
+    const cookie = await sessionFor('github:1');
+    const { comment } = await (await write(env, cookie, { body: '글' })).json();
+    await handleComments(req(`/api/comments/${comment.id}`, { method: 'DELETE', cookie }), env, ctx());
+    assert.equal((await like(env, comment.id, 'PUT', cookie)).status, 404);
+    assert.equal((await like(env, 9999, 'PUT', cookie)).status, 404);
+  });
+});
+
+describe('프로필 사진과 작성자 표시', () => {
+  test('https와 알려진 사진 주소만 받는다', () => {
+    assert.equal(cleanAvatar('https://avatars.githubusercontent.com/u/1?v=4'), 'https://avatars.githubusercontent.com/u/1?v=4');
+    assert.equal(cleanAvatar('https://ssl.pstatic.net/static/pwe/address/img_profile.png'), 'https://ssl.pstatic.net/static/pwe/address/img_profile.png');
+    for (const bad of ['', null, 'http://avatars.githubusercontent.com/u/1', 'https://evil.example/a.png', 'https://githubusercontent.com.evil.example/a.png', 'javascript:alert(1)', `https://lh3.googleusercontent.com/${'a'.repeat(500)}`]) {
+      assert.equal(cleanAvatar(bad), null, String(bad));
+    }
+  });
+
+  test('목록과 내 정보에 사진을 싣고, 설정한 아이디에 작성자 표시를 단다', async () => {
+    const env = makeEnv({ COMMENT_OWNER_IDS: ' github:1 , naver:x' });
+    await addUser(env, 'github:1');
+    await addUser(env, 'google:2');
+    await env.COMMENTS.prepare('UPDATE users SET avatar_url = ? WHERE id = ?').bind('https://avatars.githubusercontent.com/u/1', 'github:1').run();
+    const owner = await sessionFor('github:1');
+    await write(env, owner, { body: '주인' });
+    await write(env, await sessionFor('google:2'), { body: '손님' });
+    const res = await (await handleComments(req('/api/comments?slug=hello', { cookie: owner }), env, ctx())).json();
+    assert.deepEqual(res.comments.map((c) => [c.avatar, c.owner]), [['https://avatars.githubusercontent.com/u/1', true], [null, false]]);
+    assert.equal(res.me.avatar, 'https://avatars.githubusercontent.com/u/1');
+  });
+});

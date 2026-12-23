@@ -25,10 +25,14 @@ export function seoulStamp(date) {
   return `${new Date(date.getTime() + 9 * 60 * 60 * 1000).toISOString().slice(0, 19)}+09:00`;
 }
 
-export function titleOf(markdown) {
-  const m = markdown.match(/^title:\s*(.+)$/m);
+function fieldOf(markdown, key) {
+  const m = markdown.match(new RegExp(`^${key}:\\s*(.+)$`, 'm'));
   return m ? m[1].trim().replace(/^(['"])(.*)\1$/, '$2') : undefined;
 }
+
+export const titleOf = (markdown) => fieldOf(markdown, 'title');
+
+export const descriptionOf = (markdown) => fieldOf(markdown, 'description');
 
 export function utf8ToBase64(text) {
   const bytes = new TextEncoder().encode(text);
@@ -136,7 +140,7 @@ export async function publish({ slug, markdown, env, by = 'unknown', fetchImpl =
     warning = `Auto-merge off: ${error.message}`;
   }
 
-  return { ok: true, mode, branch, path, date: dateOf(body), prUrl: pr.data.html_url, prNumber: pr.data.number, autoMerge: !warning, warning };
+  return { ok: true, mode, branch, path, title, description: descriptionOf(body) ?? '', date: dateOf(body), prUrl: pr.data.html_url, prNumber: pr.data.number, autoMerge: !warning, warning };
 }
 
 export class PublishError extends Error {

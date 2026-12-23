@@ -69,6 +69,7 @@ worker/                    검토 사이트 Worker (Access 확인, Publish → P
 scripts/audit/             빌드 결과 검사
 scripts/img/               R2 이미지 스크립트
 scripts/brand/             사이트 그림 만들기
+scripts/notify/            브라우저 푸시용 VAPID 키 만들기
 .github/workflows/         PR 검사(verify), 배포(deploy)
 ```
 
@@ -94,9 +95,43 @@ npx wrangler secret put GITHUB_TOKEN -c wrangler.preview.jsonc
 ```
 
 - `GITHUB_TOKEN`은 이 저장소 하나에만 Contents·Pull requests 쓰기 권한을 준 fine-grained 토큰입니다.
+
+댓글(검토 사이트에서만 켜짐, D1 `blog-comments-preview`):
+
+```bash
+npx wrangler d1 migrations apply blog-comments-preview --remote -c wrangler.preview.jsonc
+openssl rand -base64 32 | npx wrangler secret put SESSION_SECRET -c wrangler.preview.jsonc
+npx wrangler secret put NAVER_CLIENT_ID -c wrangler.preview.jsonc
+npx wrangler secret put NAVER_CLIENT_SECRET -c wrangler.preview.jsonc
+npx wrangler secret put GOOGLE_CLIENT_ID -c wrangler.preview.jsonc
+npx wrangler secret put GOOGLE_CLIENT_SECRET -c wrangler.preview.jsonc
+npx wrangler secret put GH_OAUTH_CLIENT_ID -c wrangler.preview.jsonc
+npx wrangler secret put GH_OAUTH_CLIENT_SECRET -c wrangler.preview.jsonc
+```
+
+- 로그인 콜백 주소는 `https://<도메인>/api/auth/<naver|google|github>/callback`입니다.
+- 받는 정보: 네이버 별명·프로필 사진, 구글 `openid profile`(이름·사진), GitHub 공개 프로필(이름·사진). 이메일은 받지 않습니다. 사진은 주소만 저장하고, 방문자 브라우저가 각 서비스 서버에서 직접 받아 옵니다.
+- 네이버 프로필 사진은 정보 제공에 동의한 회원만 받습니다. 네이버 개발자 센터 `내 애플리케이션`에서 프로필 사진 항목이 켜져 있는지 확인합니다.
+- `COMMENT_OWNER_IDS`(쉼표로 구분, 예: `github:123`)에 넣은 사용자의 댓글에는 작성자 표시가 붙습니다.
+- 로그인 버튼은 해당 서비스의 ID·Secret과 `SESSION_SECRET`이 모두 있을 때만 보입니다.
 - 글 이미지(`npm run img`)를 쓰려면 `.env.example`을 `.env`로 복사해 채웁니다. R2 API 토큰은 그 버킷의 Object Read & Write 권한만 줍니다.
 - `CF_ANALYTICS_TOKEN`은 R2 사용량 조회용 토큰입니다. Cloudflare API 토큰의 Custom token에서 Account → Account Analytics → Read 권한만 줍니다. 그림을 올리거나 바꾸면 사용량을 무료 한도와 비교해 출력하고, `npm run img -- usage`로 따로 볼 수 있습니다.
 - `npm run brand`는 이 컴퓨터의 한글 글꼴(macOS: Apple SD Gothic Neo)로 그립니다. CI에는 한글 글꼴이 없을 수 있어서 빌드 때 만들지 않고, 결과 PNG를 커밋합니다.
+
+새 글 알림(검토 사이트에서만 켜짐, 이메일은 Buttondown, 브라우저 푸시는 D1 `blog-comments-preview`):
+
+```bash
+npx wrangler d1 migrations apply blog-comments-preview --remote -c wrangler.preview.jsonc
+node scripts/notify/vapid-key.mjs | npx wrangler secret put VAPID_PRIVATE_KEY -c wrangler.preview.jsonc
+npx wrangler secret put BUTTONDOWN_API_KEY -c wrangler.preview.jsonc
+```
+
+- 글 아래 구독 칸은 `BUTTONDOWN_API_KEY`가 있으면 이메일 칸을, `VAPID_PRIVATE_KEY`와 `SITE_URL`이 있으면 알림 버튼을 보입니다(브라우저가 푸시를 지원할 때).
+- 이메일 구독은 Buttondown의 확인 메일(double opt-in)을 거칩니다. 받는 정보: 이메일 주소. Buttondown 스팸 검사를 위해 방문자 IP를 함께 넘깁니다.
+- 푸시 구독은 브라우저가 주는 푸시 주소와 암호화 키만 D1 `push_subscriptions`에 저장합니다. 알림을 끄거나 푸시 서비스가 404·410으로 답하면 지웁니다.
+- 공개 버튼으로 새 글을 올리면(고친 글은 빼고) D1 `notify_queue`에 넣습니다. 5분마다 도는 cron이 `SITE_URL`의 글 주소가 열린 뒤 메일과 푸시를 한 번 보내고 결과를 `email_result`, `push_result`에 적습니다. 2일 안에 열리지 않으면 `expired_at`을 적고 보내지 않습니다.
+- 메일은 Buttondown API(`status: about_to_send`)로 모든 구독자에게 바로 갑니다. 제목은 글 제목, 본문은 글 설명과 글 링크입니다.
+- VAPID 키를 바꾸면 기존 푸시 구독은 모두 쓸 수 없게 됩니다. 구독자가 알림을 다시 켜야 합니다.
 
 ## 라이선스
 

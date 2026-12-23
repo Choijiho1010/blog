@@ -1,0 +1,709 @@
+---
+/** 조합 부품: 글 댓글(목록, 답글, 하트, 로그인, 입력) */
+import Copy from '~/components/base/Copy.astro';
+import { COMMENTS } from '~/config/site';
+import { TBD } from '~/data/placeholder';
+import { CHARACTER } from '~/data/profile';
+
+interface Props {
+  slug: string;
+}
+const { slug } = Astro.props;
+---
+
+<section class="comments" id="comments" aria-labelledby="comments-title" data-comments={slug} data-max={COMMENTS.maxLength}>
+  <div class="comments__head">
+    <h2 id="comments-title" class="comments__title"><span lang="en">Comments</span> <span class="comments__total" data-role="total" hidden></span></h2>
+    <div class="comments__sort" data-role="sort" role="group" aria-label="Sort" lang="en" hidden>
+      <button type="button" data-sort="oldest" aria-pressed="true">Oldest</button>
+      <button type="button" data-sort="newest" aria-pressed="false">Newest</button>
+    </div>
+  </div>
+  <div class="comments__empty" data-role="empty" hidden>
+    {CHARACTER && <img class="comments__character" src={CHARACTER} alt="" width="56" height="56" loading="lazy" decoding="async" />}
+    <p>아직 댓글이 없다.</p>
+  </div>
+  <p class="comments__status" data-role="status" aria-live="polite">댓글을 불러오는 중이다.</p>
+  <ol class="comments__list" data-role="list" hidden></ol>
+  <div class="comments__auth" data-role="auth" hidden></div>
+  <form class="comments__form" data-role="form" hidden>
+    <label class="visually-hidden" for={`comment-${slug}`} lang="en">Comment</label>
+    <textarea id={`comment-${slug}`} name="body" rows="4" maxlength={COMMENTS.maxLength} required></textarea>
+    <div class="comments__row">
+      <span class="comments__count" data-role="count">0 / {COMMENTS.maxLength}</span>
+      <button type="submit" class="comments__button comments__button--solid" lang="en">Post</button>
+    </div>
+  </form>
+  <p class="comments__note"><Copy text={TBD} /></p>
+</section>
+
+<script>
+  type Comment = {
+    id: number;
+    parentId: number | null;
+    createdAt: string;
+    deleted?: boolean;
+    body?: string;
+    name?: string;
+    provider?: string;
+    avatar?: string | null;
+    likes?: number;
+    liked?: boolean;
+    owner?: boolean;
+    mine?: boolean;
+  };
+  type Me = { name: string; provider: string; avatar: string | null };
+  type State = { comments: Comment[]; me: Me | null; admin: boolean; providers: string[] };
+
+  const LABEL: Record<string, string> = { naver: 'Naver', google: 'Google', github: 'GitHub' };
+  const ICON: Record<string, { box: string; paths: string[] }> = {
+    github: {
+      box: '0 0 16 16',
+      paths: [
+        'M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z',
+      ],
+    },
+    google: {
+      box: '0 0 48 48',
+      paths: [
+        'M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z',
+        'M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z',
+        'M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z',
+        'M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z',
+      ],
+    },
+    naver: { box: '0 0 20 20', paths: ['M13.56 10.7 6.17 0H0v20h6.44V9.3L13.83 20H20V0h-6.44z'] },
+    heart: {
+      box: '0 0 24 24',
+      paths: ['M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z'],
+    },
+  };
+  const SVG = 'http://www.w3.org/2000/svg';
+  const dateFormat = new Intl.DateTimeFormat('ko-KR', { dateStyle: 'long', timeZone: 'Asia/Seoul' });
+
+  const el = <K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Record<string, string> = {}, text = '') => {
+    const node = document.createElement(tag);
+    for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, value);
+    if (text) node.textContent = text;
+    return node;
+  };
+
+  const icon = (name: string) => {
+    const { box, paths } = ICON[name];
+    const svg = document.createElementNS(SVG, 'svg');
+    svg.setAttribute('viewBox', box);
+    svg.setAttribute('aria-hidden', 'true');
+    svg.setAttribute('class', `comments__icon comments__icon--${name}`);
+    for (const d of paths) {
+      const path = document.createElementNS(SVG, 'path');
+      path.setAttribute('d', d);
+      svg.append(path);
+    }
+    return svg;
+  };
+
+  const initial = (name: string) => (Array.from(name.trim())[0] ?? '?').toUpperCase();
+
+  const avatar = (name: string, url: string | null | undefined, small = false) => {
+    const box = el('span', { class: small ? 'comment__avatar comment__avatar--sm' : 'comment__avatar', 'aria-hidden': 'true' });
+    const fallback = () => box.replaceChildren(document.createTextNode(initial(name)));
+    if (url) {
+      const img = el('img', { src: url, alt: '', referrerpolicy: 'no-referrer', loading: 'lazy', decoding: 'async' });
+      img.addEventListener('error', fallback, { once: true });
+      box.append(img);
+    } else {
+      fallback();
+    }
+    return box;
+  };
+
+  for (const root of document.querySelectorAll<HTMLElement>('[data-comments]')) {
+    const slug = root.dataset.comments ?? '';
+    const max = Number(root.dataset.max);
+    const total = root.querySelector<HTMLElement>('[data-role="total"]')!;
+    const sortBox = root.querySelector<HTMLElement>('[data-role="sort"]')!;
+    const empty = root.querySelector<HTMLElement>('[data-role="empty"]')!;
+    const status = root.querySelector<HTMLElement>('[data-role="status"]')!;
+    const list = root.querySelector<HTMLOListElement>('[data-role="list"]')!;
+    const auth = root.querySelector<HTMLElement>('[data-role="auth"]')!;
+    const form = root.querySelector<HTMLFormElement>('[data-role="form"]')!;
+    const textarea = form.querySelector('textarea')!;
+    const count = root.querySelector<HTMLElement>('[data-role="count"]')!;
+    let state: State | null = null;
+    let order: 'oldest' | 'newest' = 'oldest';
+
+    const say = (text: string) => {
+      status.textContent = text;
+      status.hidden = !text;
+    };
+
+    const api = async (path: string, init: RequestInit = {}) => {
+      const res = await fetch(path, { credentials: 'same-origin', ...init, headers: { 'Content-Type': 'application/json', ...(init.headers ?? {}) } });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error ?? `요청이 실패했다(${res.status})`);
+      return data;
+    };
+
+    const load = (): Promise<State> => api(`/api/comments?slug=${encodeURIComponent(slug)}`);
+
+    const send = async (body: string, parentId: number | null) => {
+      const { comment } = await api('/api/comments', { method: 'POST', body: JSON.stringify({ slug, body, parentId }) });
+      state!.comments.push(comment);
+      renderList();
+      say('댓글을 남겼다.');
+    };
+
+    const likeButton = (c: Comment) => {
+      const likes = c.likes ?? 0;
+      if (!state?.me) {
+        if (!likes) return null;
+        const static_ = el('span', { class: 'comment__likes' });
+        static_.append(icon('heart'), el('span', {}, String(likes)));
+        return static_;
+      }
+      const button = el('button', { type: 'button', class: 'comment__action comment__like', 'aria-pressed': String(Boolean(c.liked)), lang: 'en' });
+      button.append(icon('heart'), el('span', { class: 'visually-hidden' }, 'Like'), el('span', {}, likes ? String(likes) : ''));
+      button.addEventListener('click', async () => {
+        button.disabled = true;
+        try {
+          const res = await api(`/api/comments/${c.id}/like`, { method: c.liked ? 'DELETE' : 'PUT' });
+          c.likes = res.likes;
+          c.liked = res.liked;
+          const next = likeButton(c) as HTMLButtonElement;
+          button.replaceWith(next);
+          next.focus();
+        } catch (error) {
+          say((error as Error).message);
+          button.disabled = false;
+        }
+      });
+      return button;
+    };
+
+    const replyForm = (parent: Comment, holder: HTMLElement, opener: HTMLButtonElement) => {
+      const box = el('form', { class: 'comment__reply-form' });
+      const id = `reply-${slug}-${parent.id}`;
+      const field = el('textarea', { id, name: 'body', rows: '3', maxlength: String(max), required: '' });
+      const row = el('div', { class: 'comments__row comments__row--end' });
+      const cancel = el('button', { type: 'button', class: 'comments__button', lang: 'en' }, 'Cancel');
+      const post = el('button', { type: 'submit', class: 'comments__button comments__button--solid', lang: 'en' }, 'Post');
+      row.append(cancel, post);
+      box.append(el('label', { class: 'visually-hidden', for: id, lang: 'en' }, 'Reply'), field, row);
+      const close = () => {
+        box.remove();
+        opener.setAttribute('aria-expanded', 'false');
+        opener.focus();
+      };
+      cancel.addEventListener('click', close);
+      box.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        post.disabled = true;
+        try {
+          await send(field.value, parent.id);
+        } catch (error) {
+          say((error as Error).message);
+          post.disabled = false;
+        }
+      });
+      holder.append(box);
+      opener.setAttribute('aria-expanded', 'true');
+      field.focus();
+    };
+
+    const deleteButton = (c: Comment) => {
+      const del = el('button', { type: 'button', class: 'comment__action comment__delete', lang: 'en' }, 'Delete');
+      del.addEventListener('click', async () => {
+        if (!window.confirm('이 댓글을 지울까?')) return;
+        try {
+          await api(`/api/comments/${c.id}`, { method: 'DELETE' });
+          state = await load();
+          renderList();
+          say('댓글을 지웠다.');
+        } catch (error) {
+          say((error as Error).message);
+        }
+      });
+      return del;
+    };
+
+    const item = (c: Comment, isReply: boolean) => {
+      const li = el('li', { class: isReply ? 'comment comment--reply' : 'comment', id: `comment-${c.id}` });
+      if (c.deleted) {
+        li.classList.add('comment--deleted');
+        const main = el('div', { class: 'comment__main' });
+        main.append(el('p', { class: 'comment__gone' }, '지운 댓글이다.'));
+        li.append(el('span', { class: isReply ? 'comment__avatar comment__avatar--sm' : 'comment__avatar', 'aria-hidden': 'true' }), main);
+        return { li, main };
+      }
+      const name = c.name ?? '';
+      const main = el('div', { class: 'comment__main' });
+      const meta = el('div', { class: 'comment__meta' });
+      meta.append(el('strong', { class: 'comment__name' }, name));
+      if (c.owner) meta.append(el('span', { class: 'comment__badge', lang: 'en' }, 'Author'));
+      meta.append(el('span', { class: 'comment__via', lang: 'en' }, LABEL[c.provider ?? ''] ?? c.provider ?? ''));
+      meta.append(el('time', { datetime: c.createdAt }, dateFormat.format(new Date(c.createdAt))));
+      const actions = el('div', { class: 'comment__actions' });
+      const like = likeButton(c);
+      if (like) actions.append(like);
+      if (!isReply && state?.me) {
+        const reply = el('button', { type: 'button', class: 'comment__action', 'aria-expanded': 'false', lang: 'en' }, 'Reply');
+        reply.addEventListener('click', () => {
+          const open = main.querySelector('.comment__reply-form');
+          if (open) open.remove();
+          else replyForm(c, main, reply);
+          reply.setAttribute('aria-expanded', String(!open));
+        });
+        actions.append(reply);
+      }
+      if (c.mine || state?.admin) actions.append(deleteButton(c));
+      main.append(meta, el('p', { class: 'comment__body' }, c.body ?? ''));
+      if (actions.childElementCount) main.append(actions);
+      li.append(avatar(name, c.avatar, isReply), main);
+      return { li, main };
+    };
+
+    const renderList = () => {
+      if (!state) return;
+      const live = state.comments.filter((c) => !c.deleted);
+      const tops = state.comments.filter((c) => c.parentId === null);
+      if (order === 'newest') tops.reverse();
+      list.replaceChildren();
+      for (const top of tops) {
+        const { li, main } = item(top, false);
+        const replies = state.comments.filter((c) => c.parentId === top.id);
+        if (replies.length) {
+          const thread = el('ol', { class: 'comment__replies' });
+          for (const r of replies) thread.append(item(r, true).li);
+          main.append(thread);
+        }
+        list.append(li);
+      }
+      list.hidden = tops.length === 0;
+      empty.hidden = live.length > 0;
+      total.textContent = live.length ? String(live.length) : '';
+      total.hidden = live.length === 0;
+      sortBox.hidden = tops.length < 2;
+    };
+
+    const renderAuth = () => {
+      if (!state) return;
+      auth.replaceChildren();
+      auth.hidden = false;
+      if (state.me) {
+        const who = el('p', { class: 'comments__me' });
+        who.append(avatar(state.me.name, state.me.avatar, true), el('strong', {}, state.me.name), el('span', { class: 'comment__via', lang: 'en' }, LABEL[state.me.provider] ?? state.me.provider));
+        const out = el('button', { type: 'button', class: 'comments__button', lang: 'en' }, 'Sign out');
+        out.addEventListener('click', async () => {
+          await api('/api/auth/logout', { method: 'POST' }).catch(() => {});
+          state!.me = null;
+          state!.comments = state!.comments.map((c) => ({ ...c, mine: false, liked: false }));
+          renderAll();
+        });
+        auth.append(who, out);
+        form.hidden = false;
+        return;
+      }
+      form.hidden = true;
+      if (state.providers.length === 0) {
+        auth.append(el('p', { class: 'comments__hint' }, '아직 로그인을 쓸 수 없다.'));
+        return;
+      }
+      const back = encodeURIComponent(location.pathname);
+      for (const provider of state.providers) {
+        const link = el('a', { class: 'comments__button', href: `/api/auth/${provider}/start?return=${back}`, lang: 'en' });
+        if (ICON[provider]) link.append(icon(provider));
+        link.append(document.createTextNode(`Sign in with ${LABEL[provider] ?? provider}`));
+        auth.append(link);
+      }
+    };
+
+    const renderAll = () => {
+      renderList();
+      renderAuth();
+      say('');
+    };
+
+    for (const button of sortBox.querySelectorAll<HTMLButtonElement>('[data-sort]')) {
+      button.addEventListener('click', () => {
+        order = button.dataset.sort === 'newest' ? 'newest' : 'oldest';
+        for (const b of sortBox.querySelectorAll('[data-sort]')) b.setAttribute('aria-pressed', String(b === button));
+        renderList();
+      });
+    }
+
+    textarea.addEventListener('input', () => {
+      count.textContent = `${textarea.value.length} / ${max}`;
+    });
+
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const button = form.querySelector('button')!;
+      button.disabled = true;
+      try {
+        await send(textarea.value, null);
+        textarea.value = '';
+        count.textContent = `0 / ${max}`;
+      } catch (error) {
+        say((error as Error).message);
+      } finally {
+        button.disabled = false;
+      }
+    });
+
+    load()
+      .then((data) => {
+        state = data;
+        renderAll();
+      })
+      .catch((error: Error) => say(`댓글을 불러오지 못했다. ${error.message}`));
+  }
+</script>
+
+<style>
+  .comments {
+    margin-top: var(--space-12);
+    padding-top: var(--space-8);
+    border-top: var(--size-hairline) solid var(--color-line);
+  }
+
+  .comments__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2) var(--space-4);
+    margin: 0 0 var(--space-4);
+  }
+
+  .comments__title {
+    margin: 0;
+    font-size: var(--text-xl);
+    font-weight: var(--weight-bold);
+    letter-spacing: var(--tracking-snug);
+  }
+
+  .comments__total {
+    font-size: var(--text-md);
+    font-weight: var(--weight-medium);
+    color: var(--color-text-muted);
+  }
+
+  .comments__sort {
+    display: flex;
+    gap: var(--space-1);
+  }
+
+  .comments__sort button {
+    min-height: var(--size-tap);
+    padding: 0 var(--space-3);
+    border: 0;
+    border-radius: var(--radius-pill);
+    background: none;
+    color: var(--color-text-muted);
+    font-family: inherit;
+    font-size: var(--text-xs);
+    cursor: pointer;
+  }
+
+  .comments__sort button[aria-pressed='true'] {
+    background: var(--color-accent-soft);
+    color: var(--color-text);
+    font-weight: var(--weight-bold);
+  }
+
+  .comments__empty {
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+    margin: 0 0 var(--space-6);
+    padding: var(--space-4) var(--space-5);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+    box-shadow: var(--shadow-ring);
+  }
+
+  .comments__empty p {
+    margin: 0;
+    color: var(--color-text-muted);
+  }
+
+  .comments__character {
+    flex: none;
+    width: var(--size-cover);
+    max-width: 30%;
+    height: auto;
+    border-radius: var(--radius-round);
+  }
+
+  .comments__status,
+  .comments__auth :global(.comments__hint),
+  .comments__note {
+    margin: 0 0 var(--space-4);
+    font-size: var(--text-sm);
+    color: var(--color-text-muted);
+  }
+
+  .comments__list,
+  .comments__list :global(.comment__replies) {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .comments__list {
+    margin-bottom: var(--space-6);
+  }
+
+  .comments__list :global(.comment) {
+    display: flex;
+    gap: var(--space-3);
+    padding: var(--space-4) 0;
+    border-top: var(--size-hairline) solid var(--color-line);
+  }
+
+  .comments__list > :global(.comment:first-child) {
+    border-top: 0;
+    padding-top: 0;
+  }
+
+  .comments__list :global(.comment__replies) {
+    margin-top: var(--space-3);
+    padding-left: var(--space-4);
+    border-left: var(--size-ink) solid var(--color-line);
+  }
+
+  .comments__list :global(.comment--reply) {
+    padding: var(--space-2) 0;
+    border-top: 0;
+  }
+
+  .comments__list :global(.comment__main) {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .comments :global(.comment__avatar) {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: var(--size-comment-avatar);
+    height: var(--size-comment-avatar);
+    overflow: hidden;
+    border-radius: var(--radius-round);
+    background: var(--color-accent-soft);
+    color: var(--color-accent-solid);
+    font-size: var(--text-sm);
+    font-weight: var(--weight-bold);
+  }
+
+  .comments :global(.comment__avatar--sm) {
+    width: var(--size-comment-avatar-sm);
+    height: var(--size-comment-avatar-sm);
+    font-size: var(--text-2xs);
+  }
+
+  .comments :global(.comment__avatar img) {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .comments__list :global(.comment__meta),
+  .comments__auth :global(.comments__me) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-1) var(--space-2);
+    margin: 0 0 var(--space-1);
+    font-size: var(--text-sm);
+  }
+
+  .comments__auth :global(.comments__me) {
+    align-items: center;
+  }
+
+  .comments :global(.comment__via),
+  .comments__list :global(time) {
+    font-size: var(--text-xs);
+    color: var(--color-text-muted);
+  }
+
+  .comments__list :global(.comment__badge) {
+    padding: 0 var(--space-2);
+    border-radius: var(--radius-pill);
+    background: var(--color-accent-soft);
+    font-size: var(--text-2xs);
+    font-weight: var(--weight-bold);
+  }
+
+  .comments__list :global(.comment__body) {
+    margin: 0;
+    line-height: var(--leading-body);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  .comments__list :global(.comment__gone) {
+    margin: 0;
+    padding: var(--space-1-5) 0;
+    font-size: var(--text-sm);
+    color: var(--color-text-muted);
+  }
+
+  .comments__list :global(.comment--deleted .comment__avatar) {
+    background: var(--color-line);
+  }
+
+  .comments__list :global(.comment__actions) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1);
+    margin-top: var(--space-1);
+  }
+
+  .comments__list :global(.comment__action) {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    min-width: var(--size-tap);
+    min-height: var(--size-tap);
+    padding: 0 var(--space-2);
+    border: 0;
+    border-radius: var(--radius-pill);
+    background: none;
+    color: var(--color-text-muted);
+    font-family: inherit;
+    font-size: var(--text-xs);
+    cursor: pointer;
+  }
+
+  .comments__list :global(.comment__action:hover) {
+    color: var(--color-text);
+  }
+
+  .comments__list :global(.comment__delete) {
+    text-decoration: underline;
+  }
+
+  .comments__list :global(.comment__like[aria-pressed='true']) {
+    color: var(--color-accent-solid);
+  }
+
+  .comments__list :global(.comment__likes) {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    padding: 0 var(--space-2);
+    font-size: var(--text-xs);
+    color: var(--color-text-muted);
+  }
+
+  .comments :global(.comments__icon) {
+    flex: none;
+    width: var(--size-icon);
+    height: var(--size-icon);
+    fill: currentColor;
+  }
+
+  .comments__list :global(.comment__like .comments__icon--heart) {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: var(--size-ink);
+  }
+
+  .comments__list :global(.comment__like[aria-pressed='true'] .comments__icon--heart) {
+    fill: currentColor;
+  }
+
+  .comments__list :global(.comment__reply-form) {
+    display: grid;
+    gap: var(--space-2);
+    margin-top: var(--space-2);
+  }
+
+  .comments__auth {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3);
+    margin: 0 0 var(--space-4);
+  }
+
+  .comments__auth :global(.comments__me),
+  .comments__auth :global(.comments__hint) {
+    margin: 0;
+  }
+
+  .comments__list[hidden],
+  .comments__auth[hidden],
+  .comments__form[hidden],
+  .comments__empty[hidden],
+  .comments__sort[hidden],
+  .comments__total[hidden] {
+    display: none;
+  }
+
+  .comments__form {
+    display: grid;
+    gap: var(--space-3);
+    margin: 0 0 var(--space-4);
+  }
+
+  .comments :global(textarea) {
+    width: 100%;
+    padding: var(--space-3) var(--space-4);
+    border: var(--size-hairline) solid var(--color-accent-mid);
+    border-radius: var(--radius-sm);
+    background: var(--color-bg);
+    color: var(--color-text);
+    font-family: inherit;
+    font-size: var(--text-md);
+    line-height: var(--leading-body);
+    resize: vertical;
+  }
+
+  .comments :global(.comments__row) {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+  }
+
+  .comments :global(.comments__row--end) {
+    justify-content: flex-end;
+  }
+
+  .comments__count {
+    font-size: var(--text-xs);
+    color: var(--color-text-muted);
+  }
+
+  .comments :global(.comments__button) {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: var(--size-tap);
+    padding: 0 var(--space-5);
+    border: 0;
+    border-radius: var(--radius-pill);
+    background: var(--color-surface);
+    color: var(--color-text);
+    box-shadow: var(--shadow-ring);
+    font-family: inherit;
+    font-size: var(--text-sm);
+    font-weight: var(--weight-bold);
+    cursor: pointer;
+  }
+
+  .comments :global(.comments__button--solid) {
+    background: var(--color-accent-solid);
+    color: var(--color-on-accent);
+    box-shadow: none;
+  }
+
+  .comments :global(.comments__button:disabled) {
+    cursor: progress;
+    opacity: 0.6;
+  }
+</style>

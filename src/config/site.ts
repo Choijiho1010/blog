@@ -48,4 +48,14 @@ export const IS_PREVIEW = process.env.PREVIEW === '1';
 
 export const REVIEW_NAV = { label: 'Review', href: '/review/' } as const;
 
+export const COMMENTS = {
+  enabled: IS_PREVIEW,
+  maxLength: 1000,
+} as const;
+
+export const NOTIFY = {
+  enabled: IS_PREVIEW,
+  maxEmail: 254,
+} as const;
+
 export const INCLUDE_SAMPLES = import.meta.env.DEV || process.env.SAMPLES === '1';

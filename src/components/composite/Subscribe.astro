@@ -1,0 +1,254 @@
+---
+/** 조합 부품: 새 글 알림 받기(이메일 구독, 브라우저 푸시 알림) */
+import Copy from '~/components/base/Copy.astro';
+import { NOTIFY } from '~/config/site';
+import { TBD } from '~/data/placeholder';
+
+const COPY = {
+  title: TBD,
+  emailLabel: TBD,
+  emailButton: TBD,
+  emailDone: TBD,
+  pushOn: TBD,
+  pushOff: TBD,
+  pushOnDone: TBD,
+  pushOffDone: TBD,
+  pushBlocked: TBD,
+  pushTest: TBD,
+  error: TBD,
+};
+---
+
+<section class="subscribe" aria-labelledby="subscribe-title" data-subscribe hidden>
+  <h2 id="subscribe-title" class="subscribe__title"><Copy text={COPY.title} /></h2>
+  <form class="subscribe__email" data-role="email" hidden>
+    <label class="visually-hidden" for="subscribe-email"><Copy text={COPY.emailLabel} /></label>
+    <input id="subscribe-email" type="email" name="email" autocomplete="email" maxlength={NOTIFY.maxEmail} required />
+    <button type="submit" class="subscribe__button" lang="en"><Copy text={COPY.emailButton} /></button>
+  </form>
+  <div class="subscribe__push" data-role="push" hidden>
+    <button type="button" class="subscribe__button" data-role="push-on" lang="en"><Copy text={COPY.pushOn} /></button>
+    <button type="button" class="subscribe__button" data-role="push-off" lang="en" hidden><Copy text={COPY.pushOff} /></button>
+    <button type="button" class="subscribe__button" data-role="push-test" lang="en" hidden><Copy text={COPY.pushTest} /></button>
+  </div>
+  <div class="subscribe__messages" aria-live="polite">
+    <p data-msg="email-done" hidden><Copy text={COPY.emailDone} /></p>
+    <p data-msg="push-on-done" hidden><Copy text={COPY.pushOnDone} /></p>
+    <p data-msg="push-off-done" hidden><Copy text={COPY.pushOffDone} /></p>
+    <p data-msg="push-blocked" hidden><Copy text={COPY.pushBlocked} /></p>
+    <p data-msg="error" hidden><Copy text={COPY.error} /></p>
+  </div>
+</section>
+
+<script>
+  type Status = { email: boolean; push: string | null; admin: boolean };
+  const SW_PATH = '/api/notify/sw.js';
+
+  const keyBytes = (value: string) => {
+    const b64 = value.replace(/-/g, '+').replace(/_/g, '/').padEnd(Math.ceil(value.length / 4) * 4, '=');
+    return Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+  };
+
+  const api = async (path: string, init: RequestInit = {}) => {
+    const res = await fetch(path, { credentials: 'same-origin', ...init, headers: { 'Content-Type': 'application/json', ...(init.headers ?? {}) } });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error ?? `${res.status}`);
+    return data;
+  };
+
+  const pushSupported = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+
+  for (const root of document.querySelectorAll<HTMLElement>('[data-subscribe]')) {
+    const emailForm = root.querySelector<HTMLFormElement>('[data-role="email"]')!;
+    const emailInput = emailForm.querySelector('input')!;
+    const pushBox = root.querySelector<HTMLElement>('[data-role="push"]')!;
+    const pushOn = root.querySelector<HTMLButtonElement>('[data-role="push-on"]')!;
+    const pushOff = root.querySelector<HTMLButtonElement>('[data-role="push-off"]')!;
+    const pushTest = root.querySelector<HTMLButtonElement>('[data-role="push-test"]')!;
+    const messages = [...root.querySelectorAll<HTMLElement>('[data-msg]')];
+    let admin = false;
+
+    const show = (name: string | null) => {
+      for (const m of messages) m.hidden = m.dataset.msg !== name;
+    };
+
+    const setPushState = (on: boolean) => {
+      pushOn.hidden = on;
+      pushOff.hidden = !on;
+      pushTest.hidden = !(on && admin);
+    };
+
+    const busy = async (button: HTMLButtonElement, work: () => Promise<void>) => {
+      button.disabled = true;
+      try {
+        await work();
+      } catch (error) {
+        console.error(error);
+        show('error');
+      } finally {
+        button.disabled = false;
+      }
+    };
+
+    const registration = () => navigator.serviceWorker.register(SW_PATH, { scope: '/' });
+
+    const save = (sub: PushSubscription) => api('/api/notify/push', { method: 'POST', body: JSON.stringify(sub.toJSON()) });
+
+    const startPush = async (key: string) => {
+      pushBox.hidden = false;
+      if (Notification.permission === 'denied') {
+        pushOn.disabled = true;
+        show('push-blocked');
+        return;
+      }
+      const reg = await navigator.serviceWorker.getRegistration('/');
+      const current = await reg?.pushManager.getSubscription();
+      setPushState(Boolean(current));
+      if (current) await save(current).catch(() => undefined);
+
+      pushOn.addEventListener('click', () =>
+        busy(pushOn, async () => {
+          const permission = await Notification.requestPermission();
+          if (permission !== 'granted') {
+            show('push-blocked');
+            return;
+          }
+          const ready = await registration();
+          await navigator.serviceWorker.ready;
+          const old = await ready.pushManager.getSubscription();
+          if (old) await old.unsubscribe();
+          const sub = await ready.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(key) });
+          await save(sub);
+          setPushState(true);
+          show('push-on-done');
+          pushOff.focus();
+        }),
+      );
+
+      pushTest.addEventListener('click', () =>
+        busy(pushTest, async () => {
+          const reg3 = await navigator.serviceWorker.getRegistration('/');
+          const sub = await reg3?.pushManager.getSubscription();
+          if (!sub) throw new Error('no subscription');
+          const description = document.querySelector<HTMLMetaElement>('meta[name="description"]')?.content ?? '';
+          const title = document.querySelector('h1')?.textContent?.trim() ?? document.title;
+          await api('/api/notify/push/test', { method: 'POST', body: JSON.stringify({ endpoint: sub.endpoint, title, body: description, url: location.href }) });
+          show(null);
+        }),
+      );
+
+      pushOff.addEventListener('click', () =>
+        busy(pushOff, async () => {
+          const reg2 = await navigator.serviceWorker.getRegistration('/');
+          const sub = await reg2?.pushManager.getSubscription();
+          if (sub) {
+            await api('/api/notify/push', { method: 'DELETE', body: JSON.stringify({ endpoint: sub.endpoint }) });
+            await sub.unsubscribe();
+          }
+          setPushState(false);
+          show('push-off-done');
+          pushOn.focus();
+        }),
+      );
+    };
+
+    const startEmail = () => {
+      emailForm.hidden = false;
+      const button = emailForm.querySelector('button')!;
+      emailForm.addEventListener('submit', (event) => {
+        event.preventDefault();
+        busy(button, async () => {
+          await api('/api/notify/email', { method: 'POST', body: JSON.stringify({ email: emailInput.value }) });
+          emailForm.reset();
+          show('email-done');
+        });
+      });
+    };
+
+    api('/api/notify')
+      .then(async (status: Status) => {
+        const canPush = Boolean(status.push) && pushSupported();
+        if (!status.email && !canPush) return;
+        root.hidden = false;
+        admin = status.admin;
+        if (status.email) startEmail();
+        if (canPush && status.push) await startPush(status.push);
+      })
+      .catch(() => undefined);
+  }
+</script>
+
+<style>
+  .subscribe {
+    margin-top: var(--space-12);
+    padding: var(--space-5);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+    box-shadow: var(--shadow-ring);
+  }
+
+  .subscribe[hidden],
+  .subscribe [hidden] {
+    display: none;
+  }
+
+  .subscribe__title {
+    margin: 0 0 var(--space-4);
+    font-size: var(--text-lg);
+    font-weight: var(--weight-bold);
+    letter-spacing: var(--tracking-snug);
+  }
+
+  .subscribe__email {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+    margin: 0 0 var(--space-3);
+  }
+
+  .subscribe__email input {
+    flex: 1 1 var(--size-panel);
+    min-width: 0;
+    min-height: var(--size-tap);
+    padding: 0 var(--space-4);
+    border: var(--size-hairline) solid var(--color-accent-mid);
+    border-radius: var(--radius-sm);
+    background: var(--color-bg);
+    color: var(--color-text);
+    font-family: inherit;
+    font-size: var(--text-md);
+  }
+
+  .subscribe__push {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+  }
+
+  .subscribe__button {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--size-tap);
+    padding: 0 var(--space-5);
+    border: 0;
+    border-radius: var(--radius-pill);
+    background: var(--color-bg);
+    color: var(--color-text);
+    box-shadow: var(--shadow-ring);
+    font-family: inherit;
+    font-size: var(--text-sm);
+    font-weight: var(--weight-bold);
+    cursor: pointer;
+  }
+
+  .subscribe__button:disabled {
+    cursor: progress;
+    opacity: 0.6;
+  }
+
+  .subscribe__messages p {
+    margin: var(--space-3) 0 0;
+    font-size: var(--text-sm);
+    color: var(--color-text-muted);
+  }
+</style>
