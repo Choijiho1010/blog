@@ -1,8 +1,9 @@
 ---
 /** 섹션: 상단 바 */
 import ThemeToggle from '~/components/base/ThemeToggle.astro';
-import { NAV, NOTE_LANE, SITE } from '~/config/site';
+import { IS_PREVIEW, NAV, NOTE_LANE, REVIEW_NAV, SITE } from '~/config/site';
 
+const nav = IS_PREVIEW ? [...NAV, REVIEW_NAV] : NAV;
 const path = Astro.url.pathname;
 const postPaths = ['/posts/', NOTE_LANE.href, '/categories/', '/tags/'];
 const isCurrent = (href: string) => (href === '/posts/' ? postPaths.some((prefix) => path.startsWith(prefix)) : path.startsWith(href));
@@ -15,7 +16,7 @@ const isCurrent = (href: string) => (href === '/posts/' ? postPaths.some((prefix
       <nav aria-label="Main" lang="en">
         <ul>
           {
-            NAV.map((item) => (
+            nav.map((item) => (
               <li>
                 <a href={item.href} aria-current={isCurrent(item.href) ? 'page' : undefined}>
                   {item.label}

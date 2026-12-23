@@ -35,11 +35,16 @@ const back = isNote ? NOTE_LANE : { href: '/posts/', label: 'Posts' };
     {updated && <span><span lang="en">Updated</span> <time datetime={isoDate(updated)}>{formatDate(updated)}</time></span>}
   </div>
   <TagList tags={tags} />
+  <slot />
 </header>
 
 <style>
   .article-header {
     margin-bottom: var(--space-10);
+  }
+
+  .article-header :global(.publish) {
+    margin-top: var(--space-4);
   }
 
   .article-header__back {
