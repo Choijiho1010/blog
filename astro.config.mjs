@@ -45,7 +45,10 @@ export default defineConfig({
   markdown: {
     shikiConfig: { theme: 'css-variables', wrap: false },
     processor: satteri({
-      features: { smartPunctuation: { ellipses: false } },
+      features: {
+        smartPunctuation: { ellipses: false },
+        gfm: { footnotes: { label: '출처', backLabel: '본문 {reference}번 각주로 돌아가기' } },
+      },
       hastPlugins: [imageDefaults({ sizes: IMAGE_SIZES, publicDir: new URL('./public/', import.meta.url) }), quoteSource()],
     }),
   },
