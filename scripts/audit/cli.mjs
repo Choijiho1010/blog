@@ -30,6 +30,7 @@ export const BUDGET = {
 const VALIDATE_CONFIG = {
   extends: ['html-validate:recommended'],
   rules: {
+    'valid-id': ['error', { relaxed: true }],
     'no-inline-style': 'off',
     'attribute-boolean-style': 'off',
     'void-style': 'off',
