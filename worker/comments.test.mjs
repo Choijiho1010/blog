@@ -1,9 +1,12 @@
 // 댓글 API 시험. D1은 node:sqlite로, 로그인 서비스는 가짜 fetch로 흉내 낸다.
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { DatabaseSync } from 'node:sqlite';
 import { describe, test } from 'node:test';
 import { fakeD1 } from './fake-d1.mjs';
 import { MAX_BODY, RATE_LIMIT, SESSION_COOKIE, STATE_COOKIE, cleanAvatar, handleComments } from './comments.mjs';
 import { createHandler } from './preview.mjs';
+import { createSiteHandler } from './site.mjs';
 import { sign, unsign } from './session.mjs';
 
 const ORIGIN = 'https://preview.example.com';
@@ -247,6 +250,81 @@ describe('답글', () => {
     assert.equal(after[1].body, '답');
     await handleComments(req(`/api/comments/${reply.id}`, { method: 'DELETE', cookie }), env, ctx());
     assert.deepEqual(await list(env, cookie), []);
+  });
+});
+
+describe('삭제하면 DB에서도 지운다', () => {
+  const rows = async (env, table) => (await env.COMMENTS.prepare(`SELECT * FROM ${table}`).all()).results;
+
+  test('답글이 남은 댓글은 본문과 좋아요를 지우고, 마지막 답글까지 지우면 줄도 사라진다', async () => {
+    const env = makeEnv();
+    await addUser(env, 'github:1');
+    const cookie = await sessionFor('github:1');
+    const { comment: top } = await (await write(env, cookie, { body: '비밀 글' })).json();
+    const { comment: a } = await (await write(env, cookie, { body: '답 1', parentId: top.id })).json();
+    const { comment: b } = await (await write(env, cookie, { body: '답 2', parentId: top.id })).json();
+    for (const c of [top, a, b]) await like(env, c.id, 'PUT', cookie);
+    const del = (id) => handleComments(req(`/api/comments/${id}`, { method: 'DELETE', cookie }), env, ctx());
+
+    assert.equal((await del(top.id)).status, 200);
+    let left = await rows(env, 'comments');
+    assert.deepEqual(left.map((c) => [c.id, c.body]), [[top.id, ''], [a.id, '답 1'], [b.id, '답 2']]);
+    assert.deepEqual((await rows(env, 'comment_likes')).map((l) => l.comment_id), [a.id, b.id]);
+
+    await del(a.id);
+    left = await rows(env, 'comments');
+    assert.deepEqual(left.map((c) => c.id), [top.id, b.id]);
+
+    await del(b.id);
+    assert.deepEqual(await rows(env, 'comments'), []);
+    assert.deepEqual(await rows(env, 'comment_likes'), []);
+  });
+
+  test('답글만 지우면 살아 있는 원래 댓글은 그대로다', async () => {
+    const env = makeEnv();
+    await addUser(env, 'github:1');
+    const cookie = await sessionFor('github:1');
+    const { comment: top } = await (await write(env, cookie, { body: '글' })).json();
+    const { comment: reply } = await (await write(env, cookie, { body: '답', parentId: top.id })).json();
+    await handleComments(req(`/api/comments/${reply.id}`, { method: 'DELETE', cookie }), env, ctx());
+    assert.deepEqual((await rows(env, 'comments')).map((c) => [c.id, c.body]), [[top.id, '글']]);
+  });
+
+  test('0004는 전에 삭제한 댓글만 정리한다', () => {
+    const db = new DatabaseSync(':memory:');
+    const sql = (name) => readFileSync(new URL(`../migrations/${name}.sql`, import.meta.url), 'utf8');
+    for (const name of ['0001_comments', '0002_replies_likes_avatars', '0003_notify']) db.exec(sql(name));
+    db.exec(`INSERT INTO users (id, provider, name, created_at, updated_at) VALUES ('u', 'github', 'u', 'x', 'x');
+      INSERT INTO comments (id, slug, user_id, body, created_at, deleted_at, parent_id) VALUES
+        (1, 's', 'u', '산 글', 'x', NULL, NULL), (2, 's', 'u', '지운 글', 'x', 'x', NULL),
+        (3, 's', 'u', '답글 남은 지운 글', 'x', 'x', NULL), (4, 's', 'u', '산 답글', 'x', NULL, 3),
+        (5, 's', 'u', '지운 답글', 'x', 'x', 1), (6, 's', 'u', '모두 지운 글', 'x', 'x', NULL), (7, 's', 'u', '모두 지운 답글', 'x', 'x', 6);
+      INSERT INTO comment_likes VALUES (1, 'u', 'x'), (2, 'u', 'x'), (3, 'u', 'x'), (5, 'u', 'x');`);
+    db.exec(sql('0004_erase_deleted'));
+    assert.deepEqual(db.prepare('SELECT id, body FROM comments ORDER BY id').all().map((c) => [c.id, c.body]), [[1, '산 글'], [3, ''], [4, '산 답글']]);
+    assert.deepEqual(db.prepare('SELECT comment_id FROM comment_likes').all().map((l) => l.comment_id), [1]);
+  });
+});
+
+describe('운영 사이트 Worker', () => {
+  test('댓글은 답하고, 공개·알림 API는 없고, 나머지는 정적 파일이다', async () => {
+    const handler = createSiteHandler({ fetchImpl: async () => assert.fail('fetch 호출 없음'), now: () => NOW });
+    const env = makeEnv();
+    assert.equal((await handler.fetch(req('/api/comments?slug=hello'), env)).status, 200);
+    for (const path of ['/api/publish', '/api/notify/config', '/api/x']) assert.equal((await handler.fetch(req(path, { method: 'POST' }), env)).status, 404, path);
+    assert.equal(await (await handler.fetch(req('/posts/hello/'), env)).text(), 'ok');
+  });
+
+  test('블로그 주인으로 로그인하면 남의 댓글을 지울 수 있고, 다른 사람은 못 지운다', async () => {
+    const handler = createSiteHandler({ now: () => NOW });
+    const env = makeEnv({ COMMENT_OWNER_IDS: 'github:9' });
+    for (const id of ['github:1', 'github:2', 'github:9']) await addUser(env, id);
+    const { comment } = await (await write(env, await sessionFor('github:1'), { body: '글' })).json();
+    const remove = async (uid) => (await handler.fetch(req(`/api/comments/${comment.id}`, { method: 'DELETE', cookie: await sessionFor(uid) }), env)).status;
+    const admin = async (uid) => (await (await handler.fetch(req('/api/comments?slug=hello', { cookie: await sessionFor(uid) }), env)).json()).admin;
+    assert.deepEqual([await admin('github:2'), await admin('github:9')], [false, true]);
+    assert.equal(await remove('github:2'), 403);
+    assert.equal(await remove('github:9'), 200);
   });
 });
 

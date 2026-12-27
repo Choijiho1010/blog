@@ -1,12 +1,26 @@
-// Cloudflare Workers 정적 사이트 설정
+// 운영 사이트 Worker 설정
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "blog",
+  "main": "worker/site.mjs",
   "compatibility_date": "2026-12-08",
+  "workers_dev": false,
+  "preview_urls": false,
   "assets": {
     "directory": "./dist",
+    "binding": "ASSETS",
     "not_found_handling": "404-page",
-    "html_handling": "auto-trailing-slash"
+    "html_handling": "auto-trailing-slash",
+    "run_worker_first": ["/api/*"]
   },
+  "vars": { "COMMENT_OWNER_IDS": "github:174255971" },
+  "d1_databases": [
+    {
+      "binding": "COMMENTS",
+      "database_name": "blog-comments",
+      "database_id": "bc4cf376-55fe-45a2-84ac-4ae6314f62f6",
+      "migrations_dir": "migrations"
+    }
+  ],
   "routes": [{ "pattern": "choijiho.com", "custom_domain": true }]
 }

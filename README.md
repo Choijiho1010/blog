@@ -65,7 +65,7 @@ src/
   pages/                   화면 (섹션 배치만)
   content/posts/           글 (Markdown)
   data/                    경력·프로젝트 등 About 페이지 데이터
-worker/                    검토 사이트 Worker (Access 확인, Publish → PR)
+worker/                    Worker (site.mjs: 운영 댓글, preview.mjs: 검토 사이트의 Access 확인, Publish → PR)
 scripts/audit/             빌드 결과 검사
 scripts/img/               R2 이미지 스크립트
 scripts/brand/             사이트 그림 만들기
@@ -96,7 +96,7 @@ npx wrangler secret put GITHUB_TOKEN -c wrangler.preview.jsonc
 
 - `GITHUB_TOKEN`은 이 저장소 하나에만 Contents·Pull requests 쓰기 권한을 준 fine-grained 토큰입니다.
 
-댓글(검토 사이트에서만 켜짐, D1 `blog-comments-preview`):
+댓글(검토 사이트는 D1 `blog-comments-preview`, 운영 사이트는 `blog-comments`):
 
 ```bash
 npx wrangler d1 migrations apply blog-comments-preview --remote -c wrangler.preview.jsonc
@@ -109,10 +109,14 @@ npx wrangler secret put GH_OAUTH_CLIENT_ID -c wrangler.preview.jsonc
 npx wrangler secret put GH_OAUTH_CLIENT_SECRET -c wrangler.preview.jsonc
 ```
 
+- 운영 사이트에는 같은 명령을 `-c wrangler.preview.jsonc` 없이, DB 이름은 `blog-comments`로 실행합니다. 지금 필요한 값은 `SESSION_SECRET`, `GH_OAUTH_CLIENT_ID`, `GH_OAUTH_CLIENT_SECRET`입니다. 검토 사이트와 다른 값을 씁니다.
+- 운영 화면에는 아직 댓글이 보이지 않습니다. 로그인 키를 넣은 뒤 `src/config/site.ts`의 `COMMENTS.enabled`를 켭니다.
+- 저장하는 정보, 쿠키, 로그인 서비스, 맡기는 곳이 바뀌면 `/privacy/`(`src/components/sections/PrivacyPolicy.astro`)도 같이 고치고 시행일을 바꿉니다.
+- 댓글을 삭제하면 본문과 좋아요를 DB에서 바로 지웁니다. 답글이 남아 있으면 빈 자리만 남기고, 마지막 답글까지 지우면 그 줄도 지웁니다. D1 Time Travel에는 무료 요금제 7일, 유료 요금제 30일 동안 이전 상태가 남습니다.
 - 로그인 콜백 주소는 `https://<도메인>/api/auth/<naver|google|github>/callback`입니다.
 - 받는 정보: 네이버 별명·프로필 사진, 구글 `openid profile`(이름·사진), GitHub 공개 프로필(이름·사진). 이메일은 받지 않습니다. 사진은 주소만 저장하고, 방문자 브라우저가 각 서비스 서버에서 직접 받아 옵니다.
 - 네이버 프로필 사진은 정보 제공에 동의한 회원만 받습니다. 네이버 개발자 센터 `내 애플리케이션`에서 프로필 사진 항목이 켜져 있는지 확인합니다.
-- `COMMENT_OWNER_IDS`(쉼표로 구분, 예: `github:123`)에 넣은 사용자의 댓글에는 작성자 표시가 붙습니다.
+- `COMMENT_OWNER_IDS`(쉼표로 구분, 예: `github:123`)에 넣은 사용자의 댓글에는 작성자 표시가 붙고, 그 사용자는 모든 댓글을 삭제할 수 있습니다.
 - 로그인 버튼은 해당 서비스의 ID·Secret과 `SESSION_SECRET`이 모두 있을 때만 보입니다.
 - 글 이미지(`npm run img`)를 쓰려면 `.env.example`을 `.env`로 복사해 채웁니다. R2 API 토큰은 그 버킷의 Object Read & Write 권한만 줍니다.
 - `CF_ANALYTICS_TOKEN`은 R2 사용량 조회용 토큰입니다. Cloudflare API 토큰의 Custom token에서 Account → Account Analytics → Read 권한만 줍니다. 그림을 올리거나 바꾸면 사용량을 무료 한도와 비교해 출력하고, `npm run img -- usage`로 따로 볼 수 있습니다.
