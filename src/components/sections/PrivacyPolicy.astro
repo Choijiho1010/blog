@@ -1,0 +1,79 @@
+---
+/** 섹션: 개인정보 처리방침 본문 */
+import Prose from '~/components/sections/Prose.astro';
+import { LINKS, SITE } from '~/config/site';
+---
+
+<div class="section">
+  <Prose size="md">
+    <p>시행일: <time datetime="2026-12-27">2026년 12월 27일</time></p>
+    <blockquote>
+      <p>한눈에 보기</p>
+      <ul>
+        <li>댓글을 쓰거나 좋아요를 누르려고 로그인할 때만 정보를 저장해요.</li>
+        <li>이메일은 저장하지 않아요.</li>
+        <li>댓글을 삭제하면 저장된 내용도 지워요.</li>
+      </ul>
+    </blockquote>
+
+    <h2>저장하는 것</h2>
+    <p>글만 읽을 때는 이름이나 연락처를 받지 않아요. 로그인하면 아래 정보를 저장해요.</p>
+    <table>
+      <thead>
+        <tr><th scope="col">무엇을</th><th scope="col">왜</th><th scope="col">언제까지</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>로그인한 서비스와 그곳의 사용자 번호</td><td>내가 쓴 댓글인지 알아보려고</td><td>지워 달라고 할 때까지</td></tr>
+        <tr><td>이름, 프로필 사진 주소</td><td>누가 쓴 댓글인지 보여 주려고</td><td>지워 달라고 할 때까지</td></tr>
+        <tr><td>댓글과 답글, 쓴 시각</td><td>글 아래에 보여 주려고</td><td>댓글을 삭제할 때까지</td></tr>
+        <tr><td>누른 좋아요와 누른 시각</td><td>개수를 세려고</td><td>좋아요를 취소하거나 그 댓글이 삭제될 때까지</td></tr>
+      </tbody>
+    </table>
+    <p>이름, 프로필 사진, 로그인한 서비스, 댓글과 쓴 시각은 누구나 볼 수 있어요.</p>
+
+    <h2>보관과 삭제</h2>
+    <ul>
+      <li>내 댓글은 댓글 아래 <span lang="en">Delete</span> 버튼으로 바로 지울 수 있어요. 본문과 좋아요가 함께 지워져요.</li>
+      <li>답글이 남아 있으면 “삭제된 댓글입니다.”라는 빈 자리와 쓴 시각만 남아요. 누가 썼는지는 남기지 않아요. 답글이 모두 지워지면 그 자리도 사라져요.</li>
+      <li>저장된 정보를 보거나, 고치거나, 모두 지우고 싶거나, 더는 쓰지 않기를 바라면 <a href={`mailto:${LINKS.email}`}>{LINKS.email}</a>으로 알려 주세요. 어느 계정인지 찾을 수 있게 GitHub 사용자 이름을 함께 적어 주세요.</li>
+      <li>지운 정보도 자동 백업에는 최대 30일 동안 남을 수 있어요. 그 뒤에는 백업에서도 사라져요.</li>
+    </ul>
+
+    <h2>지키는 방법</h2>
+    <ul>
+      <li>댓글을 보여 주는 데 필요한 정보만 저장하고, 로그인에 쓴 비밀번호나 접속 열쇠는 저장하지 않아요.</li>
+      <li>주고받는 정보와 저장된 정보는 암호화돼요.</li>
+      <li>저장된 정보는 블로그를 관리하는 계정으로만 열 수 있어요.</li>
+    </ul>
+
+    <h2>쿠키</h2>
+    <p>로그인할 때만 쿠키를 만들어요. 광고나 방문 추적에는 쓰지 않아요.</p>
+    <ul>
+      <li>로그인 과정을 확인하는 쿠키: 10분</li>
+      <li>로그인 상태를 유지하는 쿠키: 30일, 로그아웃하면 바로 지워져요.</li>
+    </ul>
+    <p>브라우저 설정에서 쿠키를 막을 수 있어요. 막아도 글은 읽을 수 있지만 로그인은 할 수 없어요. 밝은 모드와 어두운 모드 중 고른 값은 내 브라우저에만 저장돼요.</p>
+
+    <h2>맡기는 곳</h2>
+    <ul>
+      <li><strong>Cloudflare</strong>: 이 블로그와 댓글을 보관하고 보여 주는 일을 맡아요. 페이지를 보낼 때 IP 주소 같은 접속 정보도 처리해요. (<a href="https://www.cloudflare.com/privacypolicy/">Cloudflare 개인정보 안내</a>)</li>
+      <li><strong>GitHub</strong>: 로그인을 확인해 줘요. 프로필 사진은 GitHub 서버에서 바로 불러오기 때문에, 댓글을 볼 때 접속 정보가 GitHub에 전해져요. (<a href="https://docs.github.com/ko/site-policy/privacy-policies/github-general-privacy-statement">GitHub 개인정보 안내</a>)</li>
+    </ul>
+    <p>저장한 정보를 팔거나 다른 곳에 넘기지 않아요.</p>
+
+    <h3>해외 보관</h3>
+    <p>댓글 기능에는 Cloudflare의 해외 서버가 필요해서, 개인정보 보호법 제28조의8 제1항 제3호에 따라 아래 내용을 알려요.</p>
+    <ul>
+      <li>받는 곳: Cloudflare, Inc. (<a href="mailto:privacyquestions@cloudflare.com">privacyquestions@cloudflare.com</a>)</li>
+      <li>보내는 정보: 위 표의 정보와 IP 주소 같은 접속 정보</li>
+      <li>보관하는 곳: 위 표의 정보는 아시아·태평양 지역 서버. 나라는 Cloudflare가 정해서 하나로 적을 수 없어요. 접속 정보는 미국을 포함한 여러 나라에서 처리될 수 있어요.</li>
+      <li>보내는 때와 방법: 페이지를 열거나, 로그인하거나, 댓글을 쓰거나, 좋아요를 누를 때 암호화해 인터넷으로 보내요.</li>
+      <li>쓰는 목적과 기간: 블로그와 댓글을 보관하고 보여 주는 데 써요. 위 표의 정보는 표에 적은 때까지, 백업은 그 뒤 최대 30일까지 보관해요. 접속 정보의 기간은 Cloudflare의 안내를 따라요.</li>
+      <li>거부하는 방법: 로그인하지 않으면 위 표의 정보는 보내지 않아요. 대신 댓글과 좋아요를 쓸 수 없어요.</li>
+    </ul>
+
+    <h2>문의와 바뀐 내용</h2>
+    <p>개인정보 보호책임자는 이 블로그를 운영하는 {SITE.name}예요. 궁금한 점은 <a href={`mailto:${LINKS.email}`}>{LINKS.email}</a>으로 보내 주세요. 개인정보 침해 상담은 <a href="https://privacy.kisa.or.kr/">개인정보침해신고센터</a>(국번 없이 118)에서도 받아요.</p>
+    <p>저장하는 정보나 맡기는 곳이 바뀌면 이 페이지를 먼저 고치고 시행일을 바꿔요.</p>
+  </Prose>
+</div>

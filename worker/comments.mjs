@@ -55,6 +55,8 @@ const ownerIds = (env) =>
     .map((id) => id.trim())
     .filter(Boolean);
 
+const isOwner = (env, me) => Boolean(me && ownerIds(env).includes(me.uid));
+
 const avatarOf = async (env, uid) => (await env.COMMENTS.prepare('SELECT avatar_url FROM users WHERE id = ?').bind(uid).first())?.avatar_url ?? null;
 
 const commentId = (value) => (Number.isSafeInteger(value) && value > 0 ? value : null);
@@ -64,7 +66,7 @@ async function listComments(request, env, url, { isAdmin, now }) {
   if (!SLUG.test(slug)) return json({ error: 'slug 형식이 틀렸다' }, 400);
   const providers = enabledProviders(env);
   const me = await currentUser(request, env, now);
-  const admin = await isAdmin();
+  const admin = isOwner(env, me) || (await isAdmin());
   if (!env.COMMENTS) return json({ comments: [], me: null, admin, providers });
   const owners = ownerIds(env);
   const { results } = await env.COMMENTS.prepare(
@@ -171,12 +173,18 @@ async function setLike(request, env, url, id, on, { now }) {
 async function deleteComment(request, env, url, id, { isAdmin, now }) {
   if (!sameOrigin(request, url)) return json({ error: '다른 출처에서 온 요청' }, 403);
   if (!env.COMMENTS) return json({ error: '댓글 저장소가 연결되지 않았다' }, 503);
-  const row = await env.COMMENTS.prepare('SELECT user_id FROM comments WHERE id = ? AND deleted_at IS NULL').bind(id).first();
+  const row = await env.COMMENTS.prepare('SELECT user_id, parent_id FROM comments WHERE id = ? AND deleted_at IS NULL').bind(id).first();
   if (!row) return json({ error: '없는 댓글이다' }, 404);
   const me = await currentUser(request, env, now);
-  const allowed = (me && me.uid === row.user_id) || (await isAdmin());
+  const allowed = (me && me.uid === row.user_id) || isOwner(env, me) || (await isAdmin());
   if (!allowed) return json({ error: '지울 수 없는 댓글이다' }, 403);
-  await env.COMMENTS.prepare('UPDATE comments SET deleted_at = ? WHERE id = ?').bind(new Date(now).toISOString(), id).run();
+  const removeIfEmpty = 'DELETE FROM comments WHERE id = ? AND deleted_at IS NOT NULL AND NOT EXISTS (SELECT 1 FROM comments r WHERE r.parent_id = comments.id)';
+  await env.COMMENTS.batch([
+    env.COMMENTS.prepare('DELETE FROM comment_likes WHERE comment_id = ?').bind(id),
+    env.COMMENTS.prepare("UPDATE comments SET body = '', user_id = 'deleted', deleted_at = ? WHERE id = ?").bind(new Date(now).toISOString(), id),
+    env.COMMENTS.prepare(removeIfEmpty).bind(id),
+    env.COMMENTS.prepare(removeIfEmpty).bind(row.parent_id),
+  ]);
   return json({ ok: true });
 }
 

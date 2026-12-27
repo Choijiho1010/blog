@@ -7,12 +7,13 @@ interface Props {
   linkContext?: string;
   level?: 1 | 2;
   id?: string;
+  lang?: 'en' | 'ko';
 }
-const { title, href, linkLabel = 'View all', linkContext, level = 2, id } = Astro.props;
+const { title, href, linkLabel = 'View all', linkContext, level = 2, id, lang = 'en' } = Astro.props;
 const Heading = level === 1 ? 'h1' : 'h2';
 ---
 
-<div class:list={['section-head', { 'section-head--page': level === 1 }]} lang="en">
+<div class:list={['section-head', { 'section-head--page': level === 1 }]} lang={lang}>
   <Heading id={id}>{title}</Heading>
   {
     href && (
