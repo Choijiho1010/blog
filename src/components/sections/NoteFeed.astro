@@ -14,7 +14,7 @@ interface Props {
   emptyText?: string;
   fullLimit?: number;
 }
-const { notes, groupByMonth = false, showCount = false, emptyText = '아직 짧은 글이 없다.', fullLimit = Infinity } = Astro.props;
+const { notes, groupByMonth = false, showCount = false, emptyText = '아직 짧은 글이 없어요.', fullLimit = Infinity } = Astro.props;
 
 const items = await Promise.all(
   notes.map(async (note, index) => ({

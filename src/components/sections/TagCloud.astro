@@ -9,7 +9,7 @@ interface Props {
 const { counts } = Astro.props;
 ---
 
-{counts.length === 0 && <p class="tag-cloud__empty">아직 태그가 없다.</p>}
+{counts.length === 0 && <p class="tag-cloud__empty">아직 태그가 없어요.</p>}
 <ul class="tag-cloud">
   {
     counts.map(({ tag, count }) => (

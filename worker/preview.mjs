@@ -1,5 +1,7 @@
 /** 검토 사이트 Worker: /api/* 요청을 처리한다 */
 import { verifyAccess } from './access.mjs';
+import { handleComments } from './comments.mjs';
+import { enqueuePost, handleNotify, sendQueued } from './notify.mjs';
 import { PublishError, SLUG_PATTERN, publish } from './publish.mjs';
 
 const json = (data, status = 200) =>
@@ -12,6 +14,16 @@ export function createHandler({ fetchImpl = (...args) => fetch(...args), now } =
   return {
     async fetch(request, env) {
       const url = new URL(request.url);
+      if (url.pathname.startsWith('/api/comments') || url.pathname.startsWith('/api/auth/')) {
+        const isAdmin = async () => (await verifyAccess(request, env, { fetchImpl })).ok;
+        const handled = await handleComments(request, env, { fetchImpl, now: now ? now() : Date.now(), isAdmin });
+        if (handled) return handled;
+      }
+      if (url.pathname.startsWith('/api/notify')) {
+        const isAdmin = async () => (await verifyAccess(request, env, { fetchImpl })).ok;
+        const handled = await handleNotify(request, env, { fetchImpl, now: now ? Number(now()) : Date.now(), isAdmin });
+        if (handled) return handled;
+      }
       if (url.pathname !== '/api/publish') {
         if (url.pathname.startsWith('/api/')) return json({ error: '없는 API' }, 404);
         return env.ASSETS.fetch(request);
@@ -38,11 +50,20 @@ export function createHandler({ fetchImpl = (...args) => fetch(...args), now } =
 
       try {
         const result = await publish({ slug, markdown, env, by: auth.email, fetchImpl, ...(now ? { now: now() } : {}) });
-        return json(result);
+        if (result.mode !== 'new') return json(result);
+        const post = { slug, title: result.title, description: result.description };
+        const notify = await enqueuePost(env, post, now ? Number(now()) : Date.now()).then(
+          () => 'queued',
+          (error) => `failed: ${error.message}`,
+        );
+        return json({ ...result, notify });
       } catch (error) {
         const status = error instanceof PublishError ? error.status : 500;
         return json({ error: error.message }, status);
       }
+    },
+    async scheduled(_controller, env, ctx) {
+      ctx.waitUntil(sendQueued(env, { fetchImpl, now: now ? Number(now()) : Date.now() }));
     },
   };
 }
