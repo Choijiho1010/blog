@@ -49,7 +49,7 @@ export const IS_PREVIEW = process.env.PREVIEW === '1';
 export const REVIEW_NAV = { label: 'Review', href: '/review/' } as const;
 
 export const COMMENTS = {
-  enabled: IS_PREVIEW,
+  enabled: true,
   maxLength: 1000,
 } as const;
 
