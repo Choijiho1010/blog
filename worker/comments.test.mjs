@@ -8,6 +8,7 @@ import { MAX_BODY, RATE_LIMIT, SESSION_COOKIE, STATE_COOKIE, cleanAvatar, handle
 import { createHandler } from './preview.mjs';
 import { createSiteHandler } from './site.mjs';
 import { sign, unsign } from './session.mjs';
+import { eraseUserSql } from '../scripts/comments/erase-user.mjs';
 
 const ORIGIN = 'https://preview.example.com';
 const SECRET = 'test-secret';
@@ -161,7 +162,7 @@ describe('로그인', () => {
     assert.equal(res.headers.get('Location'), '/posts/hello/#comments');
     const session = res.headers.getSetCookie().find((c) => c.startsWith(`${SESSION_COOKIE}=`));
     assert.match(session, /HttpOnly; Secure; SameSite=Lax/);
-    const user = await env.COMMENTS.prepare('SELECT * FROM users').first();
+    const user = await env.COMMENTS.prepare("SELECT * FROM users WHERE id <> 'deleted'").first();
     assert.equal(user.id, 'github:42');
     assert.equal(user.name, 'otter');
     assert.equal(user.avatar_url, 'https://avatars.githubusercontent.com/u/42?v=4');
@@ -186,7 +187,7 @@ describe('로그인', () => {
       const fetchImpl = async (url) => Response.json(routes[url] ?? assert.fail(url));
       const res = await handleComments(req(`/api/auth/${provider}/callback?code=c&state=s`, { cookie: `${STATE_COOKIE}=${token}` }), env, ctx({ fetchImpl }));
       assert.equal(res.status, 302);
-      const user = await env.COMMENTS.prepare('SELECT id, name, avatar_url FROM users').first();
+      const user = await env.COMMENTS.prepare("SELECT id, name, avatar_url FROM users WHERE id <> 'deleted'").first();
       assert.deepEqual([user.id, user.name, user.avatar_url], expected);
     }
   });
@@ -268,7 +269,7 @@ describe('삭제하면 DB에서도 지운다', () => {
 
     assert.equal((await del(top.id)).status, 200);
     let left = await rows(env, 'comments');
-    assert.deepEqual(left.map((c) => [c.id, c.body]), [[top.id, ''], [a.id, '답 1'], [b.id, '답 2']]);
+    assert.deepEqual(left.map((c) => [c.id, c.body, c.user_id]), [[top.id, '', 'deleted'], [a.id, '답 1', 'github:1'], [b.id, '답 2', 'github:1']]);
     assert.deepEqual((await rows(env, 'comment_likes')).map((l) => l.comment_id), [a.id, b.id]);
 
     await del(a.id);
@@ -290,7 +291,27 @@ describe('삭제하면 DB에서도 지운다', () => {
     assert.deepEqual((await rows(env, 'comments')).map((c) => [c.id, c.body]), [[top.id, '글']]);
   });
 
-  test('0004는 전에 삭제한 댓글만 정리한다', () => {
+  test('한 사람을 지우면 남의 답글은 남고 그 사람의 흔적은 남지 않는다', async () => {
+    const env = makeEnv();
+    await addUser(env, 'github:1');
+    await addUser(env, 'github:2');
+    const gone = await sessionFor('github:1');
+    const stay = await sessionFor('github:2');
+    const { comment: top } = await (await write(env, gone, { body: '지울 글' })).json();
+    const { comment: reply } = await (await write(env, stay, { body: '남의 답글', parentId: top.id })).json();
+    const { comment: own } = await (await write(env, stay, { body: '남의 글' })).json();
+    await write(env, gone, { body: '지울 답글', parentId: own.id });
+    await like(env, own.id, 'PUT', gone);
+    await like(env, top.id, 'PUT', stay);
+    for (const sql of eraseUserSql('github:1').split('\n')) await env.COMMENTS.prepare(sql).run();
+    assert.deepEqual((await rows(env, 'comments')).map((c) => [c.id, c.body, c.user_id]), [[top.id, '', 'deleted'], [reply.id, '남의 답글', 'github:2'], [own.id, '남의 글', 'github:2']]);
+    assert.deepEqual(await rows(env, 'comment_likes'), []);
+    assert.deepEqual((await rows(env, 'users')).map((u) => u.id).sort(), ['deleted', 'github:2']);
+    assert.deepEqual((await list(env)).map((c) => c.deleted ?? false), [true, false, false]);
+    for (const bad of ['', undefined, 'deleted', "github:1' OR 1=1 --"]) assert.throws(() => eraseUserSql(bad));
+  });
+
+  test('0004와 0005는 전에 삭제한 댓글만 정리한다', () => {
     const db = new DatabaseSync(':memory:');
     const sql = (name) => readFileSync(new URL(`../migrations/${name}.sql`, import.meta.url), 'utf8');
     for (const name of ['0001_comments', '0002_replies_likes_avatars', '0003_notify']) db.exec(sql(name));
@@ -301,7 +322,8 @@ describe('삭제하면 DB에서도 지운다', () => {
         (5, 's', 'u', '지운 답글', 'x', 'x', 1), (6, 's', 'u', '모두 지운 글', 'x', 'x', NULL), (7, 's', 'u', '모두 지운 답글', 'x', 'x', 6);
       INSERT INTO comment_likes VALUES (1, 'u', 'x'), (2, 'u', 'x'), (3, 'u', 'x'), (5, 'u', 'x');`);
     db.exec(sql('0004_erase_deleted'));
-    assert.deepEqual(db.prepare('SELECT id, body FROM comments ORDER BY id').all().map((c) => [c.id, c.body]), [[1, '산 글'], [3, ''], [4, '산 답글']]);
+    db.exec(sql('0005_detach_deleted'));
+    assert.deepEqual(db.prepare('SELECT id, body, user_id FROM comments ORDER BY id').all().map((c) => [c.id, c.body, c.user_id]), [[1, '산 글', 'u'], [3, '', 'deleted'], [4, '산 답글', 'u']]);
     assert.deepEqual(db.prepare('SELECT comment_id FROM comment_likes').all().map((l) => l.comment_id), [1]);
   });
 });

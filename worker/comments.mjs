@@ -181,7 +181,7 @@ async function deleteComment(request, env, url, id, { isAdmin, now }) {
   const removeIfEmpty = 'DELETE FROM comments WHERE id = ? AND deleted_at IS NOT NULL AND NOT EXISTS (SELECT 1 FROM comments r WHERE r.parent_id = comments.id)';
   await env.COMMENTS.batch([
     env.COMMENTS.prepare('DELETE FROM comment_likes WHERE comment_id = ?').bind(id),
-    env.COMMENTS.prepare("UPDATE comments SET body = '', deleted_at = ? WHERE id = ?").bind(new Date(now).toISOString(), id),
+    env.COMMENTS.prepare("UPDATE comments SET body = '', user_id = 'deleted', deleted_at = ? WHERE id = ?").bind(new Date(now).toISOString(), id),
     env.COMMENTS.prepare(removeIfEmpty).bind(id),
     env.COMMENTS.prepare(removeIfEmpty).bind(row.parent_id),
   ]);

@@ -69,6 +69,7 @@ worker/                    Worker (site.mjs: 운영 댓글, preview.mjs: 검토 
 scripts/audit/             빌드 결과 검사
 scripts/img/               R2 이미지 스크립트
 scripts/brand/             사이트 그림 만들기
+scripts/comments/          한 사람의 정보를 모두 지우는 SQL 만들기
 scripts/notify/            브라우저 푸시용 VAPID 키 만들기
 .github/workflows/         PR 검사(verify), 배포(deploy)
 ```
@@ -112,7 +113,8 @@ npx wrangler secret put GH_OAUTH_CLIENT_SECRET -c wrangler.preview.jsonc
 - 운영 사이트에는 같은 명령을 `-c wrangler.preview.jsonc` 없이, DB 이름은 `blog-comments`로 실행합니다. 지금 필요한 값은 `SESSION_SECRET`, `GH_OAUTH_CLIENT_ID`, `GH_OAUTH_CLIENT_SECRET`입니다. 검토 사이트와 다른 값을 씁니다.
 - 운영 화면에는 아직 댓글이 보이지 않습니다. 로그인 키를 넣은 뒤 `src/config/site.ts`의 `COMMENTS.enabled`를 켭니다.
 - 저장하는 정보, 쿠키, 로그인 서비스, 맡기는 곳이 바뀌면 `/privacy/`(`src/components/sections/PrivacyPolicy.astro`)도 같이 고치고 시행일을 바꿉니다.
-- 댓글을 삭제하면 본문과 좋아요를 DB에서 바로 지웁니다. 답글이 남아 있으면 빈 자리만 남기고, 마지막 답글까지 지우면 그 줄도 지웁니다. D1 Time Travel에는 무료 요금제 7일, 유료 요금제 30일 동안 이전 상태가 남습니다.
+- 댓글을 삭제하면 본문과 좋아요를 DB에서 바로 지웁니다. 답글이 남아 있으면 쓴 사람 정보를 뗀 빈 자리만 남기고, 마지막 답글까지 지우면 그 줄도 지웁니다. D1 Time Travel에는 무료 요금제 7일, 유료 요금제 30일 동안 이전 상태가 남습니다.
+- 정보를 모두 지워 달라는 요청을 받으면 `https://api.github.com/users/<이름>`의 `id`로 사용자 번호를 찾아 `node scripts/comments/erase-user.mjs github:<번호> > erase.sql`로 SQL을 만들고, 내용을 확인한 뒤 `npx wrangler d1 execute blog-comments --remote --file erase.sql`로 실행합니다. 되돌릴 수 없습니다.
 - 로그인 콜백 주소는 `https://<도메인>/api/auth/<naver|google|github>/callback`입니다.
 - 받는 정보: 네이버 별명·프로필 사진, 구글 `openid profile`(이름·사진), GitHub 공개 프로필(이름·사진). 이메일은 받지 않습니다. 사진은 주소만 저장하고, 방문자 브라우저가 각 서비스 서버에서 직접 받아 옵니다.
 - 네이버 프로필 사진은 정보 제공에 동의한 회원만 받습니다. 네이버 개발자 센터 `내 애플리케이션`에서 프로필 사진 항목이 켜져 있는지 확인합니다.
