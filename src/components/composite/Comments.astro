@@ -21,23 +21,34 @@ const { slug } = Astro.props;
   </div>
   <div class="comments__empty" data-role="empty" hidden>
     {CHARACTER && <img class="comments__character" src={CHARACTER} alt="" width="56" height="56" loading="lazy" decoding="async" />}
-    <p>아직 댓글이 없다.</p>
+    <p>첫 댓글을 남겨 주세요.</p>
   </div>
-  <p class="comments__status" data-role="status" aria-live="polite">댓글을 불러오는 중이다.</p>
+  <p class="comments__status" data-role="status" aria-live="polite">댓글 불러오는 중…</p>
   <ol class="comments__list" data-role="list" hidden></ol>
   <div class="comments__auth" data-role="auth" hidden></div>
-  <form class="comments__form" data-role="form" hidden>
+  <form class="comments__form" data-role="form" novalidate hidden>
     <label class="visually-hidden" for={`comment-${slug}`} lang="en">Comment</label>
-    <textarea id={`comment-${slug}`} name="body" rows="4" maxlength={COMMENTS.maxLength} required></textarea>
+    <textarea id={`comment-${slug}`} name="body" rows="4" maxlength={COMMENTS.maxLength} placeholder="댓글을 입력해 주세요." required></textarea>
     <div class="comments__row">
       <span class="comments__count" data-role="count">0 / {COMMENTS.maxLength}</span>
-      <button type="submit" class="comments__button comments__button--solid" lang="en">Post</button>
+      <button type="submit" class="comments__button comments__button--solid" title="⌘/Ctrl + Enter" aria-keyshortcuts="Meta+Enter Control+Enter" lang="en">Post</button>
     </div>
   </form>
   <p class="comments__note"><Copy text={TBD} /></p>
+  <dialog class="comments__dialog" data-role="confirm" aria-labelledby={`confirm-${slug}`}>
+    <form method="dialog">
+      <p id={`confirm-${slug}`} data-role="confirm-text">댓글을 삭제할까요?</p>
+      <div class="comments__row comments__row--end">
+        <button type="submit" class="comments__button" value="cancel" lang="en">Cancel</button>
+        <button type="submit" class="comments__button comments__button--solid" value="delete" lang="en">Delete</button>
+      </div>
+    </form>
+  </dialog>
 </section>
 
 <script>
+  import { EMPTY_BODY, commentErrorText, type CommentAction } from '~/lib/comment-errors';
+
   type Comment = {
     id: number;
     parentId: number | null;
@@ -129,6 +140,9 @@ const { slug } = Astro.props;
     const form = root.querySelector<HTMLFormElement>('[data-role="form"]')!;
     const textarea = form.querySelector('textarea')!;
     const count = root.querySelector<HTMLElement>('[data-role="count"]')!;
+    const dialog = root.querySelector<HTMLDialogElement>('[data-role="confirm"]')!;
+    const dialogText = root.querySelector<HTMLElement>('[data-role="confirm-text"]')!;
+    const title = root.querySelector<HTMLElement>('.comments__title')!;
     let state: State | null = null;
     let order: 'oldest' | 'newest' = 'oldest';
 
@@ -140,8 +154,50 @@ const { slug } = Astro.props;
     const api = async (path: string, init: RequestInit = {}) => {
       const res = await fetch(path, { credentials: 'same-origin', ...init, headers: { 'Content-Type': 'application/json', ...(init.headers ?? {}) } });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error ?? `요청이 실패했다(${res.status})`);
+      if (!res.ok) throw Object.assign(new Error(data.error ?? res.statusText), { status: res.status });
       return data;
+    };
+
+    const errorText = (action: CommentAction, error: unknown) => {
+      console.error('[comments]', action, error);
+      return commentErrorText(action, (error as { status?: number }).status);
+    };
+
+    const clearError = (anchor: Element, field?: HTMLTextAreaElement) => {
+      if (anchor.nextElementSibling?.classList.contains('comments__error')) anchor.nextElementSibling.remove();
+      field?.removeAttribute('aria-invalid');
+      field?.removeAttribute('aria-describedby');
+    };
+
+    const showError = (anchor: Element, text: string, field?: HTMLTextAreaElement) => {
+      clearError(anchor, field);
+      const box = el('p', { class: 'comments__error', role: 'alert' });
+      if (field) {
+        box.id = `${field.id}-error`;
+        field.setAttribute('aria-describedby', box.id);
+      }
+      anchor.after(box);
+      box.textContent = text;
+    };
+
+    const submit = async (field: HTMLTextAreaElement, button: HTMLButtonElement, parentId: number | null) => {
+      clearError(field, field);
+      if (!field.value.trim()) {
+        showError(field, EMPTY_BODY, field);
+        field.setAttribute('aria-invalid', 'true');
+        field.focus();
+        return false;
+      }
+      button.disabled = true;
+      try {
+        await send(field.value, parentId);
+        return true;
+      } catch (error) {
+        showError(field, errorText(parentId === null ? 'post' : 'reply', error), field);
+        return false;
+      } finally {
+        button.disabled = false;
+      }
     };
 
     const load = (): Promise<State> => api(`/api/comments?slug=${encodeURIComponent(slug)}`);
@@ -150,7 +206,6 @@ const { slug } = Astro.props;
       const { comment } = await api('/api/comments', { method: 'POST', body: JSON.stringify({ slug, body, parentId }) });
       state!.comments.push(comment);
       renderList();
-      say('댓글을 남겼다.');
     };
 
     const likeButton = (c: Comment) => {
@@ -164,6 +219,8 @@ const { slug } = Astro.props;
       const button = el('button', { type: 'button', class: 'comment__action comment__like', 'aria-pressed': String(Boolean(c.liked)), lang: 'en' });
       button.append(icon('heart'), el('span', { class: 'visually-hidden' }, 'Like'), el('span', {}, likes ? String(likes) : ''));
       button.addEventListener('click', async () => {
+        const actions = button.parentElement!;
+        clearError(actions);
         button.disabled = true;
         try {
           const res = await api(`/api/comments/${c.id}/like`, { method: c.liked ? 'DELETE' : 'PUT' });
@@ -173,20 +230,41 @@ const { slug } = Astro.props;
           button.replaceWith(next);
           next.focus();
         } catch (error) {
-          say((error as Error).message);
+          showError(actions, errorText('like', error));
           button.disabled = false;
         }
       });
       return button;
     };
 
+    const confirmDelete = (text: string) =>
+      new Promise<boolean>((resolve) => {
+        dialogText.textContent = text;
+        dialog.returnValue = '';
+        dialog.addEventListener('close', () => resolve(dialog.returnValue === 'delete'), { once: true });
+        dialog.showModal();
+      });
+
+    const postOnKey = (field: HTMLTextAreaElement, button: HTMLButtonElement) => {
+      field.addEventListener('keydown', (event) => {
+        if (event.key !== 'Enter' || !(event.metaKey || event.ctrlKey)) return;
+        event.preventDefault();
+        if (event.repeat || button.disabled) return;
+        if (event.isComposing) {
+          field.blur();
+          field.focus();
+        }
+        button.form?.requestSubmit(button);
+      });
+    };
+
     const replyForm = (parent: Comment, holder: HTMLElement, opener: HTMLButtonElement) => {
-      const box = el('form', { class: 'comment__reply-form' });
+      const box = el('form', { class: 'comment__reply-form', novalidate: '' });
       const id = `reply-${slug}-${parent.id}`;
-      const field = el('textarea', { id, name: 'body', rows: '3', maxlength: String(max), required: '' });
+      const field = el('textarea', { id, name: 'body', rows: '3', maxlength: String(max), placeholder: '답글을 입력해 주세요.', required: '' });
       const row = el('div', { class: 'comments__row comments__row--end' });
       const cancel = el('button', { type: 'button', class: 'comments__button', lang: 'en' }, 'Cancel');
-      const post = el('button', { type: 'submit', class: 'comments__button comments__button--solid', lang: 'en' }, 'Post');
+      const post = el('button', { type: 'submit', class: 'comments__button comments__button--solid', title: '⌘/Ctrl + Enter', 'aria-keyshortcuts': 'Meta+Enter Control+Enter', lang: 'en' }, 'Post');
       row.append(cancel, post);
       box.append(el('label', { class: 'visually-hidden', for: id, lang: 'en' }, 'Reply'), field, row);
       const close = () => {
@@ -197,14 +275,9 @@ const { slug } = Astro.props;
       cancel.addEventListener('click', close);
       box.addEventListener('submit', async (event) => {
         event.preventDefault();
-        post.disabled = true;
-        try {
-          await send(field.value, parent.id);
-        } catch (error) {
-          say((error as Error).message);
-          post.disabled = false;
-        }
+        if (await submit(field, post, parent.id)) list.querySelector<HTMLElement>(`#comment-${parent.id} [aria-expanded]`)?.focus({ preventScroll: true });
       });
+      postOnKey(field, post);
       holder.append(box);
       opener.setAttribute('aria-expanded', 'true');
       field.focus();
@@ -213,15 +286,20 @@ const { slug } = Astro.props;
     const deleteButton = (c: Comment) => {
       const del = el('button', { type: 'button', class: 'comment__action comment__delete', lang: 'en' }, 'Delete');
       del.addEventListener('click', async () => {
-        if (!window.confirm('이 댓글을 지울까?')) return;
+        if (!(await confirmDelete(c.parentId === null ? '댓글을 삭제할까요?' : '답글을 삭제할까요?'))) return;
+        const actions = del.parentElement!;
+        clearError(actions);
         try {
           await api(`/api/comments/${c.id}`, { method: 'DELETE' });
-          state = await load();
-          renderList();
-          say('댓글을 지웠다.');
         } catch (error) {
-          say((error as Error).message);
+          showError(actions, errorText('delete', error));
+          return;
         }
+        c.deleted = true;
+        state!.comments = state!.comments.filter((x) => !x.deleted || state!.comments.some((r) => r.parentId === x.id && !r.deleted));
+        renderList();
+        title.tabIndex = -1;
+        title.focus({ preventScroll: true });
       });
       return del;
     };
@@ -231,7 +309,7 @@ const { slug } = Astro.props;
       if (c.deleted) {
         li.classList.add('comment--deleted');
         const main = el('div', { class: 'comment__main' });
-        main.append(el('p', { class: 'comment__gone' }, '지운 댓글이다.'));
+        main.append(el('p', { class: 'comment__gone' }, '삭제된 댓글입니다.'));
         li.append(el('span', { class: isReply ? 'comment__avatar comment__avatar--sm' : 'comment__avatar', 'aria-hidden': 'true' }), main);
         return { li, main };
       }
@@ -279,7 +357,7 @@ const { slug } = Astro.props;
         list.append(li);
       }
       list.hidden = tops.length === 0;
-      empty.hidden = live.length > 0;
+      empty.hidden = live.length > 0 || (!state.me && state.providers.length === 0);
       total.textContent = live.length ? String(live.length) : '';
       total.hidden = live.length === 0;
       sortBox.hidden = tops.length < 2;
@@ -294,7 +372,13 @@ const { slug } = Astro.props;
         who.append(avatar(state.me.name, state.me.avatar, true), el('strong', {}, state.me.name), el('span', { class: 'comment__via', lang: 'en' }, LABEL[state.me.provider] ?? state.me.provider));
         const out = el('button', { type: 'button', class: 'comments__button', lang: 'en' }, 'Sign out');
         out.addEventListener('click', async () => {
-          await api('/api/auth/logout', { method: 'POST' }).catch(() => {});
+          clearError(auth);
+          try {
+            await api('/api/auth/logout', { method: 'POST' });
+          } catch (error) {
+            showError(auth, errorText('signOut', error));
+            return;
+          }
           state!.me = null;
           state!.comments = state!.comments.map((c) => ({ ...c, mine: false, liked: false }));
           renderAll();
@@ -305,7 +389,7 @@ const { slug } = Astro.props;
       }
       form.hidden = true;
       if (state.providers.length === 0) {
-        auth.append(el('p', { class: 'comments__hint' }, '아직 로그인을 쓸 수 없다.'));
+        auth.append(el('p', { class: 'comments__hint' }, '지금은 로그인할 수 없어요.'));
         return;
       }
       const back = encodeURIComponent(location.pathname);
@@ -335,19 +419,17 @@ const { slug } = Astro.props;
       count.textContent = `${textarea.value.length} / ${max}`;
     });
 
+    postOnKey(textarea, form.querySelector('button')!);
+
+    dialog.addEventListener('click', (event) => {
+      if (event.target === dialog) dialog.close();
+    });
+
     form.addEventListener('submit', async (event) => {
       event.preventDefault();
-      const button = form.querySelector('button')!;
-      button.disabled = true;
-      try {
-        await send(textarea.value, null);
-        textarea.value = '';
-        count.textContent = `0 / ${max}`;
-      } catch (error) {
-        say((error as Error).message);
-      } finally {
-        button.disabled = false;
-      }
+      if (!(await submit(textarea, form.querySelector('button')!, null))) return;
+      textarea.value = '';
+      count.textContent = `0 / ${max}`;
     });
 
     load()
@@ -355,7 +437,7 @@ const { slug } = Astro.props;
         state = data;
         renderAll();
       })
-      .catch((error: Error) => say(`댓글을 불러오지 못했다. ${error.message}`));
+      .catch((error: Error) => say(errorText('load', error)));
   }
 </script>
 
@@ -441,6 +523,17 @@ const { slug } = Astro.props;
     margin: 0 0 var(--space-4);
     font-size: var(--text-sm);
     color: var(--color-text-muted);
+  }
+
+  .comments :global(.comments__error) {
+    margin: 0;
+    font-size: var(--text-sm);
+    font-weight: var(--weight-bold);
+    color: var(--color-text);
+  }
+
+  .comments__auth + :global(.comments__error) {
+    margin-bottom: var(--space-4);
   }
 
   .comments__list,
@@ -663,6 +756,11 @@ const { slug } = Astro.props;
     resize: vertical;
   }
 
+  .comments :global(textarea::placeholder) {
+    color: var(--color-text-muted);
+    opacity: 1;
+  }
+
   .comments :global(.comments__row) {
     display: flex;
     align-items: center;
@@ -672,6 +770,31 @@ const { slug } = Astro.props;
 
   .comments :global(.comments__row--end) {
     justify-content: flex-end;
+  }
+
+  .comments__dialog {
+    width: min(var(--size-side), 100% - var(--space-8));
+    margin: auto;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-md);
+    background: var(--color-bg);
+    color: var(--color-text);
+  }
+
+  .comments__dialog::backdrop {
+    background: var(--color-overlay);
+  }
+
+  .comments__dialog form {
+    display: grid;
+    gap: var(--space-5);
+    padding: var(--space-5);
+  }
+
+  .comments__dialog p {
+    margin: 0;
+    font-weight: var(--weight-bold);
   }
 
   .comments__count {
