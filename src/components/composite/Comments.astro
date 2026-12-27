@@ -1,8 +1,6 @@
 ---
 /** 조합 부품: 글 댓글(목록, 답글, 하트, 로그인, 입력) */
-import Copy from '~/components/base/Copy.astro';
 import { COMMENTS } from '~/config/site';
-import { TBD } from '~/data/placeholder';
 import { CHARACTER } from '~/data/profile';
 
 interface Props {
@@ -34,7 +32,17 @@ const { slug } = Astro.props;
       <button type="submit" class="comments__button comments__button--solid" title="⌘/Ctrl + Enter" aria-keyshortcuts="Meta+Enter Control+Enter" lang="en">Post</button>
     </div>
   </form>
-  <p class="comments__note"><Copy text={TBD} /></p>
+  <dialog class="comments__dialog comments__signin" data-role="signin" aria-labelledby={`signin-${slug}`}>
+    <div class="comments__signin-body">
+      {CHARACTER && <img class="comments__character" src={CHARACTER} alt="" width="56" height="56" loading="lazy" decoding="async" />}
+      <h3 id={`signin-${slug}`} class="comments__signin-title" lang="en">Sign in</h3>
+      <div class="comments__providers" data-role="providers"></div>
+      <p class="comments__privacy">댓글에 이름, 프로필 사진, 로그인한 서비스가 공개돼요. 이메일은 저장하지 않아요.</p>
+    </div>
+    <button type="button" class="comments__close" data-role="signin-close" aria-label="Close" lang="en">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+    </button>
+  </dialog>
   <dialog class="comments__dialog" data-role="confirm" aria-labelledby={`confirm-${slug}`}>
     <form method="dialog">
       <p id={`confirm-${slug}`} data-role="confirm-text">댓글을 삭제할까요?</p>
@@ -142,6 +150,8 @@ const { slug } = Astro.props;
     const count = root.querySelector<HTMLElement>('[data-role="count"]')!;
     const dialog = root.querySelector<HTMLDialogElement>('[data-role="confirm"]')!;
     const dialogText = root.querySelector<HTMLElement>('[data-role="confirm-text"]')!;
+    const signin = root.querySelector<HTMLDialogElement>('[data-role="signin"]')!;
+    const providers = root.querySelector<HTMLElement>('[data-role="providers"]')!;
     const title = root.querySelector<HTMLElement>('.comments__title')!;
     let state: State | null = null;
     let order: 'oldest' | 'newest' = 'oldest';
@@ -392,12 +402,16 @@ const { slug } = Astro.props;
         auth.append(el('p', { class: 'comments__hint' }, '지금은 로그인할 수 없어요.'));
         return;
       }
+      const open = el('button', { type: 'button', class: 'comments__signin-open', 'aria-haspopup': 'dialog' }, '로그인하고 댓글 작성하기');
+      open.addEventListener('click', () => signin.showModal());
+      auth.append(open);
+      providers.replaceChildren();
       const back = encodeURIComponent(location.pathname);
       for (const provider of state.providers) {
         const link = el('a', { class: 'comments__button', href: `/api/auth/${provider}/start?return=${back}`, lang: 'en' });
         if (ICON[provider]) link.append(icon(provider));
         link.append(document.createTextNode(`Sign in with ${LABEL[provider] ?? provider}`));
-        auth.append(link);
+        providers.append(link);
       }
     };
 
@@ -421,9 +435,12 @@ const { slug } = Astro.props;
 
     postOnKey(textarea, form.querySelector('button')!);
 
-    dialog.addEventListener('click', (event) => {
-      if (event.target === dialog) dialog.close();
-    });
+    for (const box of [dialog, signin]) {
+      box.addEventListener('click', (event) => {
+        if (event.target === box) box.close();
+      });
+    }
+    root.querySelector('[data-role="signin-close"]')!.addEventListener('click', () => signin.close());
 
     form.addEventListener('submit', async (event) => {
       event.preventDefault();
@@ -518,8 +535,7 @@ const { slug } = Astro.props;
   }
 
   .comments__status,
-  .comments__auth :global(.comments__hint),
-  .comments__note {
+  .comments__auth :global(.comments__hint) {
     margin: 0 0 var(--space-4);
     font-size: var(--text-sm);
     color: var(--color-text-muted);
@@ -779,6 +795,87 @@ const { slug } = Astro.props;
     border: 0;
     border-radius: var(--radius-md);
     background: var(--color-bg);
+    color: var(--color-text);
+  }
+
+  .comments__signin-body {
+    display: grid;
+    justify-items: center;
+    gap: var(--space-4);
+    padding: var(--space-8) var(--space-5) var(--space-5);
+  }
+
+  .comments__signin-title {
+    margin: 0;
+    font-size: var(--text-lg);
+    font-weight: var(--weight-bold);
+  }
+
+  .comments__providers {
+    display: grid;
+    gap: var(--space-2);
+    width: 100%;
+  }
+
+  .comments__providers :global(.comments__button) {
+    justify-content: center;
+    text-decoration: none;
+  }
+
+  .comments__dialog .comments__privacy {
+    font-size: var(--text-xs);
+    font-weight: var(--weight-regular);
+    color: var(--color-text-muted);
+    text-align: center;
+    word-break: keep-all;
+    text-wrap: balance;
+  }
+
+  .comments__close {
+    position: absolute;
+    top: var(--space-2);
+    right: var(--space-2);
+    display: grid;
+    place-items: center;
+    width: var(--size-tap);
+    height: var(--size-tap);
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-pill);
+    background: none;
+    color: var(--color-text-muted);
+    cursor: pointer;
+  }
+
+  .comments__close:hover {
+    color: var(--color-text);
+  }
+
+  .comments__close svg {
+    width: var(--space-5);
+    height: var(--space-5);
+    fill: none;
+    stroke: currentColor;
+    stroke-width: var(--size-ink);
+    stroke-linecap: round;
+  }
+
+  .comments__auth :global(.comments__signin-open) {
+    width: 100%;
+    min-height: var(--size-tap);
+    padding: var(--space-3) var(--space-4);
+    border: var(--size-hairline) solid var(--color-accent-mid);
+    border-radius: var(--radius-sm);
+    background: var(--color-bg);
+    color: var(--color-text-muted);
+    font-family: inherit;
+    font-size: var(--text-md);
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .comments__auth :global(.comments__signin-open:hover) {
+    border-color: var(--color-accent-solid);
     color: var(--color-text);
   }
 
