@@ -411,3 +411,56 @@ describe('프로필 사진과 작성자 표시', () => {
     assert.equal(res.me.avatar, 'https://avatars.githubusercontent.com/u/1');
   });
 });
+
+describe('Slack 알림', () => {
+  const HOOK = 'https://hooks.slack.com/services/T0/B0/test';
+  const PAGE = '<html><head><title>글 &quot;제목&quot; &amp; 둘 · 이름</title></head></html>';
+  const setup = async ({ hook = HOOK, reply = async () => new Response('ok') } = {}) => {
+    const sent = [];
+    const tasks = [];
+    const env = makeEnv({ SLACK_WEBHOOK_URL: hook, ASSETS: { fetch: async (r) => new Response(PAGE, { status: r.url.endsWith('/posts/hello/') ? 200 : 404 }) } });
+    await addUser(env, 'github:1');
+    const handler = createSiteHandler({ now: () => NOW, fetchImpl: async (url, init) => (sent.push({ url, ...JSON.parse(init.body) }), reply()) });
+    const send = async (body, cookie) => {
+      const res = await handler.fetch(req('/api/comments', { method: 'POST', cookie, body: { slug: 'hello', ...body } }), env, { waitUntil: (task) => tasks.push(task) });
+      await Promise.all(tasks);
+      return res;
+    };
+    return { sent, send, cookie: await sessionFor('github:1', '비밀이름') };
+  };
+
+  test('댓글과 답글을 알리고, 쓴 사람과 내용은 보내지 않는다', async () => {
+    const { sent, send, cookie } = await setup();
+    const { comment } = await (await send({ body: '비밀내용' }, cookie)).json();
+    await send({ body: '비밀내용', parentId: comment.id }, cookie);
+    const link = `<${ORIGIN}/posts/hello/#comments|글 "제목" &amp; 둘>`;
+    assert.deepEqual(sent, [
+      { url: HOOK, text: `새 댓글이 달렸어요.\n${link}`, unfurl_links: false },
+      { url: HOOK, text: `새 답글이 달렸어요.\n${link}`, unfurl_links: false },
+    ]);
+    assert.doesNotMatch(JSON.stringify(sent), /비밀|github:1/);
+  });
+
+  test('저장하지 않은 댓글과 주소가 없을 때는 알리지 않는다', async () => {
+    const on = await setup();
+    assert.equal((await on.send({ body: '글' })).status, 401);
+    assert.equal((await on.send({ body: ' ' }, on.cookie)).status, 400);
+    assert.equal((await on.send({ body: '글', slug: 'none' }, on.cookie)).status, 404);
+    for (let i = 0; i < 5; i += 1) await on.send({ body: '글' }, on.cookie);
+    assert.equal((await on.send({ body: '글' }, on.cookie)).status, 429);
+    assert.equal(on.sent.length, 5);
+    const off = await setup({ hook: '' });
+    assert.equal((await off.send({ body: '글' }, off.cookie)).status, 201);
+    assert.equal(off.sent.length, 0);
+  });
+
+  test('Slack이 실패해도 댓글은 저장되고, 주소를 기록에 남기지 않는다', async (t) => {
+    const log = t.mock.method(console, 'error', () => {});
+    for (const reply of [async () => new Response('no_service', { status: 404 }), async () => { throw new TypeError(`fetch failed ${HOOK}`); }]) {
+      const { send, cookie } = await setup({ reply });
+      assert.equal((await send({ body: '글' }, cookie)).status, 201);
+    }
+    assert.equal(log.mock.callCount(), 2);
+    assert.doesNotMatch(JSON.stringify(log.mock.calls.map((c) => c.arguments)), /hooks\.slack/);
+  });
+});
