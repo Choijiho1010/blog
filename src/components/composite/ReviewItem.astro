@@ -31,6 +31,7 @@ const { item } = Astro.props;
 
 <style>
   .review-item {
+    position: relative;
     padding: var(--space-5) 0;
     border-bottom: var(--size-hairline) solid var(--color-line);
   }
@@ -56,6 +57,13 @@ const { item } = Astro.props;
     line-height: var(--leading-title);
   }
 
+  .review-item__title a::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: var(--z-raised);
+  }
+
   .review-item__title a:hover {
     color: var(--color-link);
   }
@@ -66,6 +74,8 @@ const { item } = Astro.props;
   }
 
   .review-item__actions {
+    position: relative;
+    z-index: var(--z-raised);
     display: flex;
     flex-wrap: wrap;
     align-items: center;
