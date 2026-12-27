@@ -118,6 +118,7 @@
   --shadow-ring: inset 0 0 0 var(--size-hairline) var(--color-line);
   --shadow-on-image: 0 0 0 1.5px rgb(255 255 255 / 0.75), 0 2px 8px rgb(0 0 0 / 0.4);
 
+  --z-raised: 1;
   --z-sticky: 10;
   --z-skip: 100;
 

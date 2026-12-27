@@ -33,6 +33,7 @@ const { post } = Astro.props;
 
 <style>
   .blog-intro {
+    position: relative;
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
     align-items: center;
@@ -60,6 +61,22 @@ const { post } = Astro.props;
     font-size: var(--text-lg);
     font-weight: var(--weight-bold);
     line-height: var(--leading-title);
+  }
+
+  h2 a::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: var(--z-raised);
+    border-radius: var(--radius-md);
+  }
+
+  h2 a:focus-visible {
+    outline: none;
+  }
+
+  h2 a:focus-visible::after {
+    outline: var(--size-focus-ring) solid var(--color-focus);
   }
 
   h2 a:hover {

@@ -28,9 +28,23 @@ const Heading = headingLevel === 2 ? 'h2' : 'h3';
   {!compact && <div class="note-item__body"><slot /></div>}
 </article>
 
+<script>
+  const own = 'a, button, input, label, summary, pre, video, iframe, .comic';
+  document.addEventListener('click', (event) => {
+    const target = event.target as Element;
+    const item = target.closest('.note-item');
+    if (!item || target.closest(own) || window.getSelection()?.toString()) return;
+    const link = item.querySelector<HTMLAnchorElement>('.note-item__title a');
+    if (!link) return;
+    if (event.metaKey || event.ctrlKey) window.open(link.href, '_blank', 'noopener');
+    else link.click();
+  });
+</script>
+
 <style>
   .note-item {
     position: relative;
+    cursor: pointer;
     padding: 0 0 var(--space-10) var(--space-8);
   }
 
@@ -90,7 +104,7 @@ const Heading = headingLevel === 2 ? 'h2' : 'h3';
     padding-block: var(--space-1);
   }
 
-  .note-item__title a:hover {
+  .note-item:hover .note-item__title a {
     color: var(--color-link);
     text-decoration: underline;
     text-decoration-thickness: var(--size-ink);
