@@ -10,7 +10,7 @@ interface Props {
   emptyText?: string;
   emptyLink?: { label: string; href: string };
 }
-const { posts, groupByYear = false, emptyText = '아직 글이 없다.', emptyLink } = Astro.props;
+const { posts, groupByYear = false, emptyText = '아직 글이 없어요.', emptyLink } = Astro.props;
 const years = groupByYear
   ? [...new Set(posts.map((p) => p.data.date.getFullYear()))].map((year) => ({
       year,
