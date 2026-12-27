@@ -37,7 +37,7 @@ const { slug } = Astro.props;
       {CHARACTER && <img class="comments__character" src={CHARACTER} alt="" width="56" height="56" loading="lazy" decoding="async" />}
       <h3 id={`signin-${slug}`} class="comments__signin-title" lang="en">Sign in</h3>
       <div class="comments__providers" data-role="providers"></div>
-      <p class="comments__privacy">댓글에 이름, 프로필 사진, 로그인한 서비스가 공개돼요. 이메일은 저장하지 않아요.</p>
+      <p class="comments__privacy">이름, 프로필 사진, 로그인 서비스가 공개돼요.<br />이메일은 저장하지 않아요.</p>
     </div>
     <button type="button" class="comments__close" data-role="signin-close" aria-label="Close" lang="en">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
