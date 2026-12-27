@@ -111,6 +111,7 @@ npx wrangler secret put GH_OAUTH_CLIENT_SECRET -c wrangler.preview.jsonc
 ```
 
 - 운영 사이트에는 같은 명령을 `-c wrangler.preview.jsonc` 없이, DB 이름은 `blog-comments`로 실행합니다. 지금 필요한 값은 `SESSION_SECRET`, `GH_OAUTH_CLIENT_ID`, `GH_OAUTH_CLIENT_SECRET`입니다. 검토 사이트와 다른 값을 씁니다.
+- 새 댓글을 Slack으로 받으려면 Slack 앱의 Incoming Webhook 주소를 `npx wrangler secret put SLACK_WEBHOOK_URL`로 등록합니다. 값이 없으면 알림을 보내지 않습니다. 글 제목과 링크만 보내고, 쓴 사람과 내용은 보내지 않습니다.
 - 댓글을 화면에서 숨기려면 `src/config/site.ts`의 `COMMENTS.enabled`를 `false`로 바꿉니다. 저장된 댓글은 그대로 남습니다.
 - 저장하는 정보, 쿠키, 로그인 서비스, 맡기는 곳이 바뀌면 `/privacy/`(`src/components/sections/PrivacyPolicy.astro`)도 같이 고치고 시행일을 바꿉니다.
 - 댓글을 삭제하면 본문과 좋아요를 DB에서 바로 지웁니다. 답글이 남아 있으면 쓴 사람 정보를 뗀 빈 자리만 남기고, 마지막 답글까지 지우면 그 줄도 지웁니다. D1 Time Travel에는 무료 요금제 7일, 유료 요금제 30일 동안 이전 상태가 남습니다.

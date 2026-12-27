@@ -9,10 +9,10 @@ const json = (data, status = 200) =>
 
 export function createSiteHandler({ fetchImpl = (...args) => fetch(...args), now = () => Date.now() } = {}) {
   return {
-    async fetch(request, env) {
+    async fetch(request, env, ctx) {
       const url = new URL(request.url);
       if (url.pathname.startsWith('/api/comments') || url.pathname.startsWith('/api/auth/')) {
-        const handled = await handleComments(request, env, { fetchImpl, now: now(), isAdmin: async () => false });
+        const handled = await handleComments(request, env, { fetchImpl, now: now(), isAdmin: async () => false, waitUntil: (task) => ctx.waitUntil(task) });
         if (handled) return handled;
       }
       if (url.pathname.startsWith('/api/')) return json({ error: '없는 API' }, 404);

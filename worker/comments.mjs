@@ -1,6 +1,7 @@
 /** 댓글 API와 로그인 경로 */
 import { PROVIDERS, enabledProviders } from './oauth.mjs';
 import { cookie, randomToken, readCookie, sign, unsign } from './session.mjs';
+import { notifySlack } from './slack.mjs';
 
 export const SESSION_COOKIE = 'jotter_session';
 export const STATE_COOKIE = 'jotter_oauth';
@@ -102,7 +103,7 @@ async function listComments(request, env, url, { isAdmin, now }) {
   return json({ comments, me: myInfo, admin, providers });
 }
 
-async function postComment(request, env, url, { now }) {
+async function postComment(request, env, url, { now, fetchImpl, waitUntil }) {
   if (!sameOrigin(request, url)) return json({ error: '다른 출처에서 온 요청' }, 403);
   if (!env.COMMENTS) return json({ error: '댓글 저장소가 연결되지 않았다' }, 503);
   const me = await currentUser(request, env, now);
@@ -151,6 +152,7 @@ async function postComment(request, env, url, { now }) {
     owner: ownerIds(env).includes(me.uid),
     mine: true,
   };
+  waitUntil?.(notifySlack(env, { page, link: `${url.origin}/posts/${slug}/#comments`, isReply: parentId !== null, fetchImpl }));
   return json({ comment }, 201);
 }
 
@@ -239,7 +241,7 @@ async function finishLogin(request, env, url, provider, { fetchImpl, now }) {
 /**
  * @param {Request} request
  * @param {Record<string, any>} env
- * @param {{ fetchImpl: typeof fetch, now: number, isAdmin: () => Promise<boolean> }} ctx
+ * @param {{ fetchImpl: typeof fetch, now: number, isAdmin: () => Promise<boolean>, waitUntil?: (task: Promise<unknown>) => void }} ctx
  * @returns {Promise<Response | null>}
  */
 export async function handleComments(request, env, ctx) {
